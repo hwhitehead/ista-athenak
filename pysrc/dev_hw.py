@@ -187,12 +187,72 @@ def iterate_tde_wide(load_dir, save_dir, hist_str, nspan, title_str=None, scale=
 
     plt.close("all")
 
+def compute_mass_evo(load_dir, hist_str,save_str, skip = 10):
+
+    dz = 0.1
+    axis = 2
+    slice_pos = 0
+    bounds_2d = np.zeros(shape=(2, 2))
+    bounds_2d[0, 0] = -1  # whole domain
+    bounds_2d[0, 1] = 3
+    bounds_2d[1, 0] = -1
+    bounds_2d[1, 1] = 1
+
+    hist_data = athena_read.hst(hist_str)
+    P_bin = 2 * np.pi / np.sqrt(hist_data["m0"][0] + hist_data["m1"][0])
+    t_hist = hist_data["time"]
+    r_12 = np.sqrt(np.power(hist_data["x0"] - hist_data["x1"], 2) + np.power(hist_data["y0"] - hist_data["y1"], 2))
+    r_H_ar = r_12 * np.cbrt(hist_data["m1"] / (3 * hist_data["m0"]))
+    r_H_sqr = np.power(r_H_ar, 2.0)
+
+    r_prim_sqr = 0.05 ** 2
+    m_H_ar = []
+    m_prim_ar = []
+    t_H_ar = []
+
+    for m in range(0, 1000,skip):
+        # load hydro data
+        load_str = os.path.join(load_dir, "nbody.hydro_w." + str(m).zfill(5) + ".athdf")
+        try:
+            HData = HydroDataAthenaK(load_str)
+            print(HData.NumMeshBlocks)
+        except:
+            break
+        t_index = np.where(t_hist >= HData.Time)[0][0]
+        data, levels = HData.inhomo_slice(axis=axis, slice_pos=slice_pos, slice_vars=["rho"], bounds_2d=bounds_2d)
+        dx0 = data["x"] - hist_data["x0"][t_index]
+        dy0 = data["y"] - hist_data["y0"][t_index]
+        dx1 = data["x"] - hist_data["x1"][t_index]
+        dy1 = data["y"] - hist_data["y1"][t_index]
+        dr0_sqr = dx0 ** 2 + dy0 ** 2
+        dr1_sqr = dx1 ** 2 + dy1 ** 2
+        num_in_slice = np.size(levels)
+        m_H = 0
+        m_prim = 0
+        for n in range(0, num_in_slice):
+            in_prim = (dr0_sqr[n,:,:] < r_prim_sqr)
+            in_Hill = (dr1_sqr[n,:,:] < r_H_sqr[t_index])
+            in_prim = in_prim & ~in_Hill
+            cell_volume = (data["x"][n,0,1] - data["x"][n,0,0]) * (data["y"][n,1,0] - data["y"][n,0,0]) * dz
+            m_H += np.sum(data["rho"][n,:,:][in_Hill]) * cell_volume
+            m_prim += np.sum(data["rho"][n,:,:][in_prim]) * cell_volume
+        m_prim_ar.append(m_prim)
+        m_H_ar.append(m_H)
+        t_H_ar.append(HData.Time)
+
+    data_to_save = np.vstack((np.array(t_H_ar), np.array(m_prim_ar), np.array(m_H_ar)))
+    np.save(save_str, data_to_save)
+
 if __name__ == "__main__":
 
     sim_dir = "/nfs/scistore24/haimagrp/hwhitehe/athenak_wdir/tde_prod/tde_Pq0.1b0.5e0.9_long"
-    iterate_tde_wide(load_dir = os.path.join(sim_dir, "bin"), 
-                    save_dir = os.path.join(sim_dir, "img"), 
+    # iterate_tde_wide(load_dir = os.path.join(sim_dir, "bin"), 
+    #                 save_dir = os.path.join(sim_dir, "img"), 
+    #                 hist_str = os.path.join(sim_dir, "nbody.user.hst"), 
+    #                 nspan = (0, 1000, 2), 
+    #                 title_str = r"$q=0.1$, $b=0.5$, $e=0.9$", 
+    #                 scale = 1)
+    compute_mass_evo(load_dir = sim_dir, 
                     hist_str = os.path.join(sim_dir, "nbody.user.hst"), 
-                    nspan = (0, 1000, 2), 
-                    title_str = r"$q=0.1$, $b=0.5$, $e=0.9$", 
-                    scale = 1)
+                    save_str = os.path.join(sim_dir, "mass_evo.npy"), 
+                    skip = 1)
