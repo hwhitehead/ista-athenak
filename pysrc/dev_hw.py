@@ -252,7 +252,7 @@ if __name__ == "__main__":
     #                 nspan = (0, 1000, 2), 
     #                 title_str = r"$q=0.1$, $b=0.5$, $e=0.9$", 
     #                 scale = 1)
-    compute_mass_evo(load_dir = sim_dir, 
+    compute_mass_evo(load_dir = os.path.join(sim_dir, "bin"), 
                     hist_str = os.path.join(sim_dir, "nbody.user.hst"), 
                     save_str = os.path.join(sim_dir, "mass_evo.npy"), 
                     skip = 1)
