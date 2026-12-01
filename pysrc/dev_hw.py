@@ -190,7 +190,7 @@ def iterate_tde_wide(load_dir, save_dir, hist_str, nspan, title_str=None, scale=
 
 if __name__ == "__main__":
 
-    load_dir = "/nfs/scistore24/haimagrp/hwhitehe/athenak_wdir/tde_prod/tde_Pq0.1b0.5e0.9_long"
+    load_dir = "/nfs/scistore24/haimagrp/hwhitehe/athenak_wdir/tde_prod/tde_Pq0.1b0.5e0.9_long/bin"
     save_dir = "/nfs/scistore24/haimagrp/hwhitehe/athenak_wdir/tde_prod/tde_Pq0.1b0.5e0.9_long/img"
     iterate_tde_wide(load_dir = load_dir, 
                     save_dir = save_dir, 
