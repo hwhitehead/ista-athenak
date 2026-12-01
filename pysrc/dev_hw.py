@@ -187,13 +187,12 @@ def iterate_tde_wide(load_dir, save_dir, hist_str, nspan, title_str=None, scale=
 
     plt.close("all")
 
-
 if __name__ == "__main__":
 
     sim_dir = "/nfs/scistore24/haimagrp/hwhitehe/athenak_wdir/tde_prod/tde_Pq0.1b0.5e0.9_long"
     iterate_tde_wide(load_dir = os.path.join(sim_dir, "bin"), 
                     save_dir = os.path.join(sim_dir, "img"), 
                     hist_str = os.path.join(sim_dir, "nbody.user.hst"), 
-                    nspan = (0, 1000, 50), 
+                    nspan = (0, 1000, 2), 
                     title_str = r"$q=0.1$, $b=0.5$, $e=0.9$", 
                     scale = 1)
