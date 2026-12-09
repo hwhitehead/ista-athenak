@@ -44,7 +44,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   // skip initialization if this is a restart
   if (restart) return;
 
-  // 
+  // load mesh properties
   auto &indcs = pmy_mesh_->mb_indcs;
   int &is     = indcs.is; 
   int &js     = indcs.js; 
@@ -56,6 +56,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   const int ks_wg   = (pmy_mesh_->three_d) ? indcs.ks - indcs.ng: indcs.ks;
   const int ke_wg   = (pmy_mesh_->three_d) ? indcs.ke + indcs.ng: indcs.ke;
   
+  auto &w0_                = pmbp->phydro->w0; 
+  bool is_ideal    = (pin->GetOrAddString("hydro", "eos", "ideal") == "ideal");
   MeshBlockPack *pmbp = pmy_mesh_->pmb_pack;
   auto &size          = pmbp->pmb->mb_size;
   const bool three_d  = pmy_mesh_->three_d;

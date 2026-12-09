@@ -170,8 +170,9 @@ class NBody {
     // disc state variables (for sound speed compute)
     Real Mach, inv_Mach_sqr, cs_sqr_floor;
 
-    // frame forcing variables (for shearing box)
-    Real q_shear, Omega0, cs_iso;
+    // frame forcing and ambient state variables (for shearing box)
+    // TODO: offload to distinct sbox class
+    Real q_shear, Omega0, cs_iso, rho0;
 
     // physical units (for post-newtonian terms)
     Real unit_L, unit_M, unit_T;  // set by user in athinput
