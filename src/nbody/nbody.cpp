@@ -89,6 +89,11 @@ NBody::NBody(MeshBlockPack *ppack, ParameterInput *pin) :
   proton_mass_code  = pin->GetOrAddReal("nbody", "proton_mass_code", 1.0);
   gas_const_code    = k_boltzmann_code / (mu_gas * proton_mass_code);
   
+  // load frame forcing properties
+  Omega0  = pin->GetOrAddReal("problem", "Omega0", 0.0);
+  q_shear = pin->GetOrAddReal("problem", "q_shear", 1.5);
+  cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
+
   // import verbose flag
   verbose = pin->GetOrAddBoolean("nbody", "verbose", false);
 

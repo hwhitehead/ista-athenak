@@ -1,0 +1,228 @@
+// this problem generator is designed to be used to study the shearing frame
+// it inherits much of its structure from the cbdiso_3d.cpp pgen
+// pgen is UNDER CONSTRUCTION and untested
+
+#include <math.h>
+#include <algorithm>
+#include <iostream>
+#include <cstddef>
+#include <array>
+#include <cmath>
+#include <memory>
+#include <stdexcept>
+#include <Kokkos_MathematicalFunctions.hpp>
+
+#include "parameter_input.hpp"
+#include "athena.hpp"
+#include "mesh/mesh.hpp"
+#include "eos/eos.hpp"
+#include "hydro/hydro.hpp"
+#include "coordinates/cell_locations.hpp"
+
+#include "nbody/nbody.hpp"
+#include "globals.hpp"
+
+// prototypes for user-defined BC function
+void ShearingBoxBCs(Mesh *pm);
+
+// nbody problem generator
+void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
+  
+  // determine .hst output settings
+  bool hist_nbody = pin->GetOrAddBoolean("nbody", "hist_nbody", false);
+  if (hist_nbody) {
+    user_hist = true;
+    user_hist_func = nbody::NBodyHistory; 
+  }
+
+  // determine AMR settings
+  user_ref_func = nbody::NBodyTrackRefinementCondition;
+
+  // determine boundary condition settings
+  user_bcs_func = ShearingBoxBCs;
+
+  // skip initialization if this is a restart
+  if (restart) return;
+
+  // 
+  auto &indcs = pmy_mesh_->mb_indcs;
+  int &is     = indcs.is; 
+  int &js     = indcs.js; 
+  int &ks     = indcs.ks; 
+  const int is_wg   = indcs.is - indcs.ng;
+  const int ie_wg   = indcs.ie + indcs.ng; 
+  const int js_wg   = (pmy_mesh_->multi_d) ? indcs.js - indcs.ng: indcs.js;
+  const int je_wg   = (pmy_mesh_->multi_d) ? indcs.je + indcs.ng: indcs.je;
+  const int ks_wg   = (pmy_mesh_->three_d) ? indcs.ks - indcs.ng: indcs.ks;
+  const int ke_wg   = (pmy_mesh_->three_d) ? indcs.ke + indcs.ng: indcs.ke;
+  
+  MeshBlockPack *pmbp = pmy_mesh_->pmb_pack;
+  auto &size          = pmbp->pmb->mb_size;
+  const bool three_d  = pmy_mesh_->three_d;
+
+  // load ambient properties
+  const Real rho0    = pin->GetOrAddReal("problem", "rho0", 1.0);
+  const Real Omega0  = pin->GetOrAddReal("problem", "Omega0", 1.0);
+  const Real cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
+  const Real q_shear = pin->GetOrAddReal("problem", "q_shear", 1.5);
+  const Real inv_gm1 = 1.0 / (pmbp->phydro->peos->eos_data.gamma - 1.0);
+
+  // set initial hydrodynamic state
+  if (pmbp->phydro != nullptr) 
+  {
+    // (3) loop over cells
+    par_for("pgen_tde", 
+            DevExeSpace(),               // CPU or GPU execution space
+            0, (pmbp->nmb_thispack-1),   // Loop 1: m = mesh block index (0 to N-1)
+            ks_wg, ke_wg,                      // Loop 2: k = z index
+            js_wg, je_wg,                      // Loop 3: j = y index
+            is_wg, ie_wg,                      // Loop 4: i = x index
+    
+    KOKKOS_LAMBDA(int m, int k, int j, int i) { 
+
+      // update coordinates for MeshBlock m
+      Real &x1min = size.d_view(m).x1min;                   // xmin
+      Real &x1max = size.d_view(m).x1max;                   // xmax
+      int nx1     = indcs.nx1;                              // nx
+      Real x1v    = CellCenterX(i-is, nx1, x1min, x1max);   // x coordinate
+
+      Real &x2min = size.d_view(m).x2min;                   // ymin
+      Real &x2max = size.d_view(m).x2max;                   // ymax
+      int nx2     = indcs.nx2;                              // ny
+      Real x2v    = CellCenterX(j-js, nx2, x2min, x2max);   // y coordinate
+
+      Real &x3min = size.d_view(m).x3min;                   // zmin
+      Real &x3max = size.d_view(m).x3max;                   // zmax
+      int nx3     = indcs.nx3;                              // nz
+      Real x3v    = CellCenterX(k-ks, nx3, x3min, x3max);   // z coordinate
+
+      // determine local hydro state
+      // TODO: extend to 3D
+      const Real rho = rho0;
+      const Real vx  = 0.0;
+      const Real vy  = - q_shear * Omega0 * x1v;
+      const Real vz  = 0.0;
+      const Real U   = SQR(cs_iso) * rho * inv_gm1;
+
+      // ===== Set primitive variables =====
+      w0_(m, IDN, k, j, i)               = rho;              
+      w0_(m, IVX, k, j, i)               = vx;               
+      w0_(m, IVY, k, j, i)               = vy;               
+      if (three_d) w0_(m, IVZ, k, j, i)  = vz;             
+      if (is_ideal) w0_(m, IEN, k, j, i) = U;  
+    }); // end parfor
+
+    // ===== Convert primitives to conserved variables =====
+    pmbp->phydro->peos->PrimToCons(w0_, pmbp->phydro->u0, is_wg, ie_wg, js_wg, je_wg, ks_wg, ke_wg);
+  } // end hydro init 
+  std::cout << "Completed ProblemGenerator::UserProblem on rank " << global_variable::my_rank << std::endl;
+} // end ProblemGenerator
+
+void ShearingBoxBCs(Mesh *pm) {
+  
+  auto &indcs = pm->mb_indcs;
+  int &ng = indcs.ng;
+  int n1 = indcs.nx1 + 2*ng;
+  int n2 = (indcs.nx2 > 1)? (indcs.nx2 + 2*ng) : 1;
+  int n3 = (indcs.nx3 > 1)? (indcs.nx3 + 2*ng) : 1;
+  int &is = indcs.is;  int &ie  = indcs.ie;
+  int &js = indcs.js;  int &je  = indcs.je;
+  int &ks = indcs.ks;  int &ke  = indcs.ke;
+  auto &mb_bcs = pm->pmb_pack->pmb->mb_bcs;
+  int nmb = pm->pmb_pack->nmb_thispack;
+  auto &size = pm->pmb_pack->pmb->mb_size;
+
+  auto *phydro = pm->pmb_pack->phydro;
+  if (phydro == nullptr) return;
+  int nvar = phydro->nhydro + phydro->nscalars;
+  auto &u0 = phydro->u0;
+
+  // extra sbox data
+  if (pm->pmb_pack->pnbody == nullptr) return;
+  Real rho0 = pm->pmb_pack->pnbody->rho0;
+  Real Omega0 = pm->pmb_pack->pnbody->Omega0;
+  Real q_shear = pm->pmb_pack->pnbody->q_shear;
+  Real cs_sqr = SQR(pm->pmb_pack->pnbody->cs_iso);
+  Real gamma = phydro->peos->eos_data.gamma;
+  Real e_fac = cs_sqr / (gamma - 1.0);
+  bool is_ideal = phydro->peos->eos_data.is_ideal;
+
+  // X1 boundaries: alwaysoutflow
+  par_for("sbox_x1", DevExeSpace(),0,(nmb-1),0,(n3-1),0,(n2-1),0,(ng-1),
+  KOKKOS_LAMBDA(int m, int k, int j, int i) {
+
+    // inner X1
+    if (mb_bcs.d_view(m,BoundaryFace::inner_x1) == BoundaryFlag::user) {
+      for (int n = 0; n < nvar; ++n) {
+        u0(m,n,k,j,i) = u0(m,n,k,j,is);
+      } // end var loop
+    } // end inner X1
+
+    // outer X1
+    if (mb_bcs.d_view(m,BoundaryFace::outer_x1) == BoundaryFlag::user) {
+      for (int n = 0; n < nvar; ++n) {
+        u0(m,n,k,j,ie+i+1) = u0(m,n,k,j,ie);
+      } // end var loop
+    } // end outer X1
+  });
+  if (pm->one_d) return;
+
+  // X2 boundaries: outflow OR refill (downstream vs upstream)
+  par_for("sbox_x2", DevExeSpace(),0,(nmb-1),0,(n3-1),0,(ng-1),0,(n1-1),
+  KOKKOS_LAMBDA(int m, int k, int j, int i) {
+    Real &x1min = size.d_view(m).x1min;
+    Real &x1max = size.d_view(m).x1max;
+    Real x1v = CellCenterX(i-is, indcs.nx1, x1min, x1max);
+
+    // inner X2
+    if (mb_bcs.d_view(m,BoundaryFace::inner_x2) == BoundaryFlag::user) {
+      if (x1v > 0) { // lower, outer X2 = outflow
+        for (int n = 0; n < nvar; ++n) {
+          u0(m,n,k,j,i) = u0(m,n,k,js,i);
+        } // end var loop
+      } else { // lower, inner X2 = refill ambient state
+        u0(m,IDN,k,j,i) = rho0;
+        u0(m,IM1,k,j,i) = 0.0;
+        u0(m,IM2,k,j,i) = - rho0 * q_shear * Omega0 * x1v;
+        u0(m,IM3,k,j,i) = 0.0;
+        if (is_ideal) u0(m,IEN,k,j,i) = e_fac * rho0;
+      } // region check
+    } // end inner X2
+
+    // outer X2
+    if (mb_bcs.d_view(m,BoundaryFace::outer_x2) == BoundaryFlag::user) {
+      if (x1v > 0) { // upper, outer X2 = refill ambient state
+        u0(m,IDN,k,je+j+1,i) = rho0;
+        u0(m,IM1,k,je+j+1,i) = 0.0;
+        u0(m,IM2,k,je+j+1,i) = - rho0 * q_shear * Omega0 * x1v;
+        u0(m,IM3,k,je+j+1,i) = 0.0;
+        if (is_ideal) u0(m,IEN,k,je+j+1,i) = e_fac * rho0;
+      } else { // upper, inner X2 = outflow
+        for (int n = 0; n < nvar; ++n) {
+          u0(m,n,k,je+j+1,i) = u0(m,n,k,je,i);
+        } // end var loop
+      } // end region check
+    } // end outer X2
+  });
+  if (pm->two_d) return;
+
+  // X3 boundaries: always outflow
+  par_for("sbox_x3", DevExeSpace(),0,(nmb-1),0,(ng-1),0,(n2-1),0,(n1-1),
+  KOKKOS_LAMBDA(int m, int k, int j, int i) {
+
+    // inner X3
+    if (mb_bcs.d_view(m,BoundaryFace::inner_x3) == BoundaryFlag::user) {
+      for (int n = 0; n < nvar; ++n) {
+        u0(m,n,k,j,i) = u0(m,n,ks,j,i);
+      } // end var loop
+    } // end inner X3
+
+    // outer X3
+    if (mb_bcs.d_view(m,BoundaryFace::outer_x3) == BoundaryFlag::user) {
+      for (int n = 0; n < nvar; ++n) {
+        u0(m,n,ke+j+1,j,i) = u0(m,n,ke,j,i);
+      } // end var loop
+    } // end outer X3
+  });
+  return;
+}

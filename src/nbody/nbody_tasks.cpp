@@ -174,6 +174,13 @@ TaskStatus NBody::Fluxes(Driver *pdrive, int stage) {
     nbody_flux(n, VYDOT_REG) = (inc_backreaction) ? delta_all_meshes(n, AY_GRAV_BACK) + delta_all_meshes(n, AY_ACC_BACK) : 0.0;
     nbody_flux(n, VZDOT_REG) = (inc_backreaction) ? delta_all_meshes(n, AZ_GRAV_BACK) + delta_all_meshes(n, AZ_ACC_BACK) : 0.0;
 
+    // add shearing box frame forcing terms to acceleration
+    if (Omega0 != 0.0) {
+      nbody_flux(n, VXDOT_REG) += 2.0 * Omega0 * (nbody_data.h_view(n, VY_DATA) + q_shear * Omega0 * nbody_data.h_view(n, X_DATA));
+      nbody_flux(n, VYDOT_REG) += -2.0 * Omega0 * nbody_data.h_view(n, VX_DATA);
+      nbody_flux(n, VZDOT_REG) += - SQR(Omega0) * nbody_data.h_view(n, Z_DATA);
+    }
+
     // all later indices of nbody_flux left as ZERO (non-evolving registers)
 
     // Step 5b: add acceleraton by mutual nbody gravity
