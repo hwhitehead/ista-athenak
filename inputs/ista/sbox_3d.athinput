@@ -8,19 +8,19 @@ basename  = nbody       # problem ID: basename of output filenames
  
 <mesh>
 nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
-nx1       = 256         # Number of zones in X1-direction (root level, dx=0.1)
+nx1       = 96         # Number of zones in X1-direction (root level, dx=0.1)
 x1min     = -0.05        # minimum value of X1
 x1max     = 0.05           # maximum value of X1
 ix1_bc    = user     # inner-X1 boundary flag
 ox1_bc    = user     # outer-X1 boundary flag
 
-nx2       = 512         # Number of zones in X2-direction (root level, dx=0.1)
-x2min     = -0.1        # minimum value of X2
-x2max     =  0.1        # maximum value of X2
+nx2       = 96         # Number of zones in X2-direction (root level, dx=0.1)
+x2min     = -0.05        # minimum value of X2
+x2max     =  0.05        # maximum value of X2
 ix2_bc    = user    # inner-X2 boundary flag
 ox2_bc    = user    # outer-X2 boundary flag
 
-nx3       = 32           # Number of zones in X3-direction (root level, dx=0.1)
+nx3       = 48           # Number of zones in X3-direction (root level, dx=0.1)
 x3min     = -0.025       # minimum value of X3
 x3max     =  0.025       # maximum value of X3
 ix3_bc    = user     # inner-X3 boundary flag
@@ -85,7 +85,7 @@ visc_mode           = 1             # visc calc mode  0 = true, 1 = ideal kinema
 soft_mode           = 0             # gravitational softening mode 0 = plummer, 1 = spline
 torq_mode           = 0             # (INACTIVE) angular momentum removal in sink 0 = torque free, 1 = free fall 
 
-m0 = 1e-5
+m0 = 6.5e-6
 x0 = 0.0
 y0 = 0.0
 z0 = 0.0
@@ -103,4 +103,4 @@ dt         = 0.001       # time increment between outputs
 <output2>
 file_type  = bin        # native binary data dump (vtk writer doesn't support SMR/AMR)
 variable   = hydro_w    # variables to be output
-dt         = 0.065      # time increment between outputs
+dt         = 0.025      # time increment between outputs
