@@ -53,7 +53,7 @@ eos         = ideal         # EOS type
 reconstruct = ppm4          # spatial reconstruction method
 rsolver     = hllc          # Riemann-solver to be used
 gamma       = 1.4          # gamma = C_p/C_v (ideal only)
-iso_sound_speed = 0.005       # isothermal only
+iso_sound_speed = 0.01       # isothermal only
 nu_iso = 2.5e-7               # must be non-zero to use alpha prescription
 dfloor = 1e-10
 pfloor = 1e-12
@@ -62,6 +62,8 @@ pfloor = 1e-12
 user_srcs           = true          # flag user source terms for frame forcing
 Omega0              = 1.0           # rotation rate about central object
 rho0                = 1.0           # midplane density in background
+rho0_bg_fac         = 1e-6          # threshold for break from exponential vertical profile 
+H0                  = 0.01         # ambient disc scale height
 
 <nbody>
 num_nbody           = 1             # number of gravitating bodies in domain

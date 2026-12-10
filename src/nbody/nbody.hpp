@@ -172,7 +172,7 @@ class NBody {
 
     // frame forcing and ambient state variables (for shearing box)
     // TODO: offload to distinct sbox class
-    Real q_shear, Omega0, cs_iso, rho0;
+    Real q_shear, Omega0, cs_iso, rho0, rho0_bg_fac, H0;
 
     // physical units (for post-newtonian terms)
     Real unit_L, unit_M, unit_T;  // set by user in athinput

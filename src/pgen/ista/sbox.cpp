@@ -70,6 +70,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   const Real rho0    = pin->GetOrAddReal("problem", "rho0", 1.0);
   const Real Omega0  = pin->GetOrAddReal("problem", "Omega0", 1.0);
   const Real cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
+  const Real H0      = pin->GetOrAddReal("problem", "H0", cs_iso / Omega0);
   const Real q_shear = pin->GetOrAddReal("problem", "q_shear", 1.5);
   const Real inv_gm1 = 1.0 / (pmbp->phydro->peos->eos_data.gamma - 1.0);
 
@@ -104,7 +105,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
       // determine local hydro state
       // TODO: extend to 3D
-      const Real rho = rho0;
+      Real rho = rho0 * Kokkos::exp(-0.5 * SQR(x3v / H0));
+      rho = Kokkos::max(rho, rho0 * rho0_bg_fac); // enforce floor at large z
       const Real vx  = 0.0;
       const Real vy  = - q_shear * Omega0 * x1v;
       const Real vz  = 0.0;
@@ -144,13 +146,15 @@ void ShearingBoxBCs(Mesh *pm) {
   auto &u0 = phydro->u0;
 
   // load sbox data
-  Real rho0 = pm->pmb_pack->pnbody->rho0;
-  Real Omega0 = pm->pmb_pack->pnbody->Omega0;
-  Real q_shear = pm->pmb_pack->pnbody->q_shear;
-  Real cs_sqr = SQR(pm->pmb_pack->pnbody->cs_iso);
-  Real gamma = phydro->peos->eos_data.gamma;
-  Real e_fac = cs_sqr / (gamma - 1.0);
-  bool is_ideal = phydro->peos->eos_data.is_ideal;
+  const Real rho0 = pm->pmb_pack->pnbody->rho0;
+  const Real Omega0 = pm->pmb_pack->pnbody->Omega0;
+  const Real q_shear = pm->pmb_pack->pnbody->q_shear;
+  const Real cs_sqr = SQR(pm->pmb_pack->pnbody->cs_iso);
+  const Real H0 = pm->pmb_pack->pnbody->H0;
+  const Real rho0_bg_fac = pm->pmb_pack->pnbody->rho0_bg_fac;
+  const Real gamma = phydro->peos->eos_data.gamma;
+  const Real e_fac = cs_sqr / (gamma - 1.0);
+  const bool is_ideal = phydro->peos->eos_data.is_ideal;
 
   // X1 boundaries: always outflow
   par_for("sbox_x1", DevExeSpace(),0,(nmb-1),0,(n3-1),0,(n2-1),0,(ng-1),
@@ -186,8 +190,10 @@ void ShearingBoxBCs(Mesh *pm) {
         for (int n = 0; n < nvar; ++n) {
           u0(m,n,k,j,i) = u0(m,n,k,js,i);
         } // end var loop
-      } else { // lower, inner X2 = refill ambient state        
-        u0(m,IDN,k,j,i) = rho0;
+      } else { // lower, inner X2 = refill ambient state
+        Real rho = rho0 * Kokkos::exp(-0.5 * SQR(x3v / H0));
+        rho = Kokkos::max(rho, rho0 * rho0_bg_fac); // enforce floor at large z        
+        u0(m,IDN,k,j,i) = rho;
         u0(m,IM1,k,j,i) = 0.0;
         u0(m,IM2,k,j,i) = - rho0 * q_shear * Omega0 * x1v;
         u0(m,IM3,k,j,i) = 0.0;
@@ -199,7 +205,9 @@ void ShearingBoxBCs(Mesh *pm) {
     if (mb_bcs.d_view(m,BoundaryFace::outer_x2) == BoundaryFlag::user) {
       int jg = je + j + 1; // location of outer X2 ghost indexed by j
       if (x1v > 0) { // upper, outer X2 = refill ambient state
-        u0(m,IDN,k,jg,i) = rho0;
+        Real rho = rho0 * Kokkos::exp(-0.5 * SQR(x3v / H0));
+        rho = Kokkos::max(rho, rho0 * rho0_bg_fac); // enforce floor at large z   
+        u0(m,IDN,k,jg,i) = rho;
         u0(m,IM1,k,jg,i) = 0.0;
         u0(m,IM2,k,jg,i) = - rho0 * q_shear * Omega0 * x1v;
         u0(m,IM3,k,jg,i) = 0.0;

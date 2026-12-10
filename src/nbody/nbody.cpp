@@ -92,8 +92,10 @@ NBody::NBody(MeshBlockPack *ppack, ParameterInput *pin) :
   // load frame forcing properties
   Omega0  = pin->GetOrAddReal("problem", "Omega0", 0.0);
   q_shear = pin->GetOrAddReal("problem", "q_shear", 1.5);
-  cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
+  cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 0.005);
   rho0    = pin->GetOrAddReal("problem", "rho0", 1.0);
+  rho0_bg_fac = pin->GetOrAddReal("problem", "rho0_bg_fac", 1e-6);
+  H0      = pin->GetOrAddReal("problem", "H0", cs_iso / Omega0);
 
   // import verbose flag
   verbose = pin->GetOrAddBoolean("nbody", "verbose", false);
