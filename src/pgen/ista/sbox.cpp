@@ -248,7 +248,6 @@ void ShearingBoxSrcTerms(Mesh *pm, const Real bdt) {
 
   // load sbox data
   if (pm->pmb_pack->pnbody == nullptr) return;
-  Real rho0 = pm->pmb_pack->pnbody->rho0;
   Real Omega0 = pm->pmb_pack->pnbody->Omega0;
   Real q_shear = pm->pmb_pack->pnbody->q_shear;
 
