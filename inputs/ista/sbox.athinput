@@ -11,20 +11,20 @@ nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
 nx1       = 256         # Number of zones in X1-direction (root level, dx=0.1)
 x1min     = -0.1        # minimum value of X1
 x1max     = 0.1           # maximum value of X1
-ix1_bc    = outflow     # inner-X1 boundary flag
-ox1_bc    = outflow     # outer-X1 boundary flag
+ix1_bc    = user     # inner-X1 boundary flag
+ox1_bc    = user     # outer-X1 boundary flag
 
 nx2       = 512         # Number of zones in X2-direction (root level, dx=0.1)
 x2min     = -0.2        # minimum value of X2
 x2max     =  0.2        # maximum value of X2
-ix2_bc    = periodic    # inner-X2 boundary flag
-ox2_bc    = periodic    # outer-X2 boundary flag
+ix2_bc    = user    # inner-X2 boundary flag
+ox2_bc    = user    # outer-X2 boundary flag
 
 nx3       = 1           # Number of zones in X3-direction (root level, dx=0.1)
 x3min     = -0.05       # minimum value of X3
 x3max     =  0.05       # maximum value of X3
-ix3_bc    = outflow     # inner-X3 boundary flag
-ox3_bc    = outflow     # outer-X3 boundary flag
+ix3_bc    = user     # inner-X3 boundary flag
+ox3_bc    = user     # outer-X3 boundary flag
 
 <meshblock>
 nx1       = 16          # Number of cells in each MeshBlock, X1-dir
@@ -45,7 +45,7 @@ evolution  = dynamic    # dynamic/kinematic/static
 integrator = rk2        # time integration algorithm
 cfl_number = 0.2        # The Courant, Friedrichs, & Lewy (CFL) Number
 nlim       = -1         # cycle limit
-tlim       = 5.0        # time limit
+tlim       = 6.5        # time limit
 ndiag      = 1.6667     # cycles between diagostic output
 
 <hydro>
@@ -53,7 +53,7 @@ eos         = isothermal         # EOS type
 reconstruct = ppm4          # spatial reconstruction method
 rsolver     = hlle          # Riemann-solver to be used
 gamma       = 1.4          # gamma = C_p/C_v (ideal only)
-iso_sound_speed = 1.0       # isothermal only
+iso_sound_speed = 0.005       # isothermal only
 nu_iso = 5e-6               # must be non-zero to use alpha prescription
 dfloor = 1e-10
 pfloor = 1e-12
@@ -100,4 +100,4 @@ dt         = 0.001       # time increment between outputs
 <output2>
 file_type  = bin        # native binary data dump (vtk writer doesn't support SMR/AMR)
 variable   = hydro_w    # variables to be output
-dt         = 0.005      # time increment between outputs
+dt         = 0.065      # time increment between outputs
