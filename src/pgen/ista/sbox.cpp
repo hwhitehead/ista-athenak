@@ -252,8 +252,8 @@ void ShearingBoxSrcTerms(Mesh *pm, const Real bdt) {
   Real Omega0 = pm->pmb_pack->pnbody->Omega0;
   Real q_shear = pm->pmb_pack->pnbody->q_shear;
 
-  auto &prim = pmy_pack->phydro->w0;
-  auto &cons = pmy_pack->phydro->u0;
+  auto &prim = pmbp->phydro->w0;
+  auto &cons = pmbp->phydro->u0;
   bool is_ideal = phydro->peos->eos_data.is_ideal;
   par_for("sbox_src", DevExeSpace(), 0, nmb-1, ks, ke, js, je, is, ie,
   KOKKOS_LAMBDA(int m, int k, int j, int i) {
