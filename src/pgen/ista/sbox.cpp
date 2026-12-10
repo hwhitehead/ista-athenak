@@ -22,8 +22,9 @@
 #include "nbody/nbody.hpp"
 #include "globals.hpp"
 
-// prototypes for user-defined BC function
+// prototypes for user-defined BC and sourcefunction
 void ShearingBoxBCs(Mesh *pm);
+void ShearingBoxSrcTerms(Mesh *pm, const Real bdt);
 
 // nbody problem generator
 void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
@@ -40,6 +41,9 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
   // determine boundary condition settings
   user_bcs_func = ShearingBoxBCs;
+
+  // add additional forcing func
+  user_srcs_func    = ShearingBoxSrcTerms;
 
   // skip initialization if this is a restart
   if (restart) return;
@@ -139,7 +143,7 @@ void ShearingBoxBCs(Mesh *pm) {
   int nvar = phydro->nhydro + phydro->nscalars;
   auto &u0 = phydro->u0;
 
-  // extra sbox data
+  // load sbox data
   if (pm->pmb_pack->pnbody == nullptr) return;
   Real rho0 = pm->pmb_pack->pnbody->rho0;
   Real Omega0 = pm->pmb_pack->pnbody->Omega0;
@@ -149,7 +153,7 @@ void ShearingBoxBCs(Mesh *pm) {
   Real e_fac = cs_sqr / (gamma - 1.0);
   bool is_ideal = phydro->peos->eos_data.is_ideal;
 
-  // X1 boundaries: alwaysoutflow
+  // X1 boundaries: always outflow
   par_for("sbox_x1", DevExeSpace(),0,(nmb-1),0,(n3-1),0,(n2-1),0,(ng-1),
   KOKKOS_LAMBDA(int m, int k, int j, int i) {
 
@@ -162,8 +166,9 @@ void ShearingBoxBCs(Mesh *pm) {
 
     // outer X1
     if (mb_bcs.d_view(m,BoundaryFace::outer_x1) == BoundaryFlag::user) {
+      int ig = ie + i + 1; // location of outer X1 ghost indexed by i
       for (int n = 0; n < nvar; ++n) {
-        u0(m,n,k,j,ie+i+1) = u0(m,n,k,j,ie);
+        u0(m,n,k,j,ig) = u0(m,n,k,j,ie);
       } // end var loop
     } // end outer X1
   });
@@ -193,15 +198,16 @@ void ShearingBoxBCs(Mesh *pm) {
 
     // outer X2
     if (mb_bcs.d_view(m,BoundaryFace::outer_x2) == BoundaryFlag::user) {
+      int jg = je + j + 1; // location of outer X2 ghost indexed by j
       if (x1v > 0) { // upper, outer X2 = refill ambient state
-        u0(m,IDN,k,je+j+1,i) = rho0;
-        u0(m,IM1,k,je+j+1,i) = 0.0;
-        u0(m,IM2,k,je+j+1,i) = - rho0 * q_shear * Omega0 * x1v;
-        u0(m,IM3,k,je+j+1,i) = 0.0;
-        if (is_ideal) u0(m,IEN,k,je+j+1,i) = e_fac * rho0;
+        u0(m,IDN,k,jg,i) = rho0;
+        u0(m,IM1,k,jg,i) = 0.0;
+        u0(m,IM2,k,jg,i) = - rho0 * q_shear * Omega0 * x1v;
+        u0(m,IM3,k,jg,i) = 0.0;
+        if (is_ideal) u0(m,IEN,k,jg,i) = e_fac * rho0;
       } else { // upper, inner X2 = outflow
         for (int n = 0; n < nvar; ++n) {
-          u0(m,n,k,je+j+1,i) = u0(m,n,k,je,i);
+          u0(m,n,k,jg,i) = u0(m,n,k,je,i);
         } // end var loop
       } // end region check
     } // end outer X2
@@ -221,10 +227,57 @@ void ShearingBoxBCs(Mesh *pm) {
 
     // outer X3
     if (mb_bcs.d_view(m,BoundaryFace::outer_x3) == BoundaryFlag::user) {
+      int kg = ke + k + 1; // location of outer X3 ghost indexed by k
       for (int n = 0; n < nvar; ++n) {
-        u0(m,n,ke+j+1,j,i) = u0(m,n,ke,j,i);
+        u0(m,n,kg,j,i) = u0(m,n,ke,j,i);
       } // end var loop
     } // end outer X3
   });
   return;
+}
+
+void ShearingBoxSrcTerms(Mesh *pm, const Real bdt) {
+  
+  MeshBlockPack *pmbp = pm->pmb_pack;
+  auto &indcs = pm->mb_indcs;
+  int is = indcs.is, ie = indcs.ie;
+  int js = indcs.js, je = indcs.je;
+  int ks = indcs.ks, ke = indcs.ke;
+  int nmb = pmbp->nmb_thispack;
+  auto &size = pmbp->pmb->mb_size;
+
+  // load sbox data
+  if (pm->pmb_pack->pnbody == nullptr) return;
+  Real rho0 = pm->pmb_pack->pnbody->rho0;
+  Real Omega0 = pm->pmb_pack->pnbody->Omega0;
+  Real q_shear = pm->pmb_pack->pnbody->q_shear;
+
+  auto &prim = pmy_pack->phydro->w0;
+  auto &cons = pmy_pack->phydro->u0;
+  bool is_ideal = phydro->peos->eos_data.is_ideal;
+  par_for("sbox_src", DevExeSpace(), 0, nmb-1, ks, ke, js, je, is, ie,
+  KOKKOS_LAMBDA(int m, int k, int j, int i) {
+    Real &x1min = size.d_view(m).x1min;
+    Real &x1max = size.d_view(m).x1max;
+    Real &x3min = size.d_view(m).x3min;
+    Real &x3max = size.d_view(m).x3max;
+    Real x = CellCenterX(i - is, indcs.nx1, x1min, x1max);
+    Real z = CellCenterX(k - ks, indcs.nx3, x3min, x3max);
+
+    // compute frame forces
+    const Real ax = 2.0 * Omega0 * (q_shear * Omega0 * x + prim(m, IVY, k, j, i));
+    const Real ay = - 2.0 * Omega0 * prim(m, IVX, k, j, i);
+    const Real az = - SQR(Omega0) * z;
+
+    // update conserved variables
+    const Real rho_bdt = bdt * prim(m, IDN, k, j, i);
+    cons(m, IM1, k, j, i) += ax * rho_bdt;
+    cons(m, IM2, k, j, i) += ay * rho_bdt;
+    cons(m, IM3, k, j, i) += az * rho_bdt;
+    if (is_ideal) {
+      cons(m, IEN, k, j, i) += (ax * prim(m, IVX, k, j, i)
+                              + ay * prim(m, IVY, k, j, i)
+                              + az * prim(m, IVZ, k, j, i)) * bdt;
+    }
+  });
 }
