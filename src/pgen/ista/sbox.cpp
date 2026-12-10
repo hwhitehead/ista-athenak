@@ -254,7 +254,7 @@ void ShearingBoxSrcTerms(Mesh *pm, const Real bdt) {
 
   auto &prim = pmbp->phydro->w0;
   auto &cons = pmbp->phydro->u0;
-  bool is_ideal = phydro->peos->eos_data.is_ideal;
+  bool is_ideal = pmbp->phydro->peos->eos_data.is_ideal;
   par_for("sbox_src", DevExeSpace(), 0, nmb-1, ks, ke, js, je, is, ie,
   KOKKOS_LAMBDA(int m, int k, int j, int i) {
     Real &x1min = size.d_view(m).x1min;
