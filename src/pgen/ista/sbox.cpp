@@ -68,6 +68,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
   // load ambient properties
   const Real rho0    = pin->GetOrAddReal("problem", "rho0", 1.0);
+  const Real rho0_bg_fac = pin->GetOrAddReal("problem", "rho0_bg_fac", 1e-6);
   const Real Omega0  = pin->GetOrAddReal("problem", "Omega0", 1.0);
   const Real cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
   const Real H0      = pin->GetOrAddReal("problem", "H0", cs_iso / Omega0);
@@ -183,6 +184,9 @@ void ShearingBoxBCs(Mesh *pm) {
     Real &x1min = size.d_view(m).x1min;
     Real &x1max = size.d_view(m).x1max;
     Real x1v = CellCenterX(i-is, indcs.nx1, x1min, x1max);
+    Real &x3min = size.d_view(m).x3min;
+    Real &x3max = size.d_view(m).x3max;
+    Real x3v = CellCenterX(k-ks, indcs.nx3, x3min, x3max);
 
     // inner X2
     if (mb_bcs.d_view(m,BoundaryFace::inner_x2) == BoundaryFlag::user) {
