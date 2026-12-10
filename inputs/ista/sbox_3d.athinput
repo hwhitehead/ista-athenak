@@ -33,9 +33,9 @@ nx3       = 16           # Number of cells in each MeshBlock, X3-dir
 
 <mesh_refinement>
 refinement = adaptive     # static mesh refinement (SMR)
-num_levels = 3
+num_levels = 2
 refinement_interval = 3
-max_nmb_per_rank = 4096
+max_nmb_per_rank = 8192
 
 <amr_criterion0>
 method = user
@@ -93,7 +93,7 @@ vx0 = 0.0
 vy0 = 0.0
 vz0 = 0.0
 r_soft0 = 0.001
-r_amr0 = 0.015
+r_amr0 = 0.01
 t_amr0 = 0.0
 
 <output1>
