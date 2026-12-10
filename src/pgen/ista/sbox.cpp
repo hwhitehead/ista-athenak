@@ -43,7 +43,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   user_bcs_func = ShearingBoxBCs;
 
   // add additional forcing func
-  user_srcs_func    = ShearingBoxSrcTerms;
+  user_srcs_func = ShearingBoxSrcTerms;
 
   // skip initialization if this is a restart
   if (restart) return;
@@ -77,7 +77,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   if (pmbp->phydro != nullptr) 
   {
     // (3) loop over cells
-    par_for("pgen_tde", 
+    par_for("pgen_sbox", 
             DevExeSpace(),               // CPU or GPU execution space
             0, (pmbp->nmb_thispack-1),   // Loop 1: m = mesh block index (0 to N-1)
             ks_wg, ke_wg,                      // Loop 2: k = z index
@@ -114,7 +114,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
       w0_(m, IDN, k, j, i)               = rho;              
       w0_(m, IVX, k, j, i)               = vx;               
       w0_(m, IVY, k, j, i)               = vy;               
-      if (three_d) w0_(m, IVZ, k, j, i)  = vz;             
+      if (three_d)  w0_(m, IVZ, k, j, i) = vz;             
       if (is_ideal) w0_(m, IEN, k, j, i) = U;  
     }); // end parfor
 
@@ -144,7 +144,6 @@ void ShearingBoxBCs(Mesh *pm) {
   auto &u0 = phydro->u0;
 
   // load sbox data
-  if (pm->pmb_pack->pnbody == nullptr) return;
   Real rho0 = pm->pmb_pack->pnbody->rho0;
   Real Omega0 = pm->pmb_pack->pnbody->Omega0;
   Real q_shear = pm->pmb_pack->pnbody->q_shear;
