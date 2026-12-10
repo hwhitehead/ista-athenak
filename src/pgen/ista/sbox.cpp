@@ -186,8 +186,7 @@ void ShearingBoxBCs(Mesh *pm) {
         for (int n = 0; n < nvar; ++n) {
           u0(m,n,k,j,i) = u0(m,n,k,js,i);
         } // end var loop
-      } else { // lower, inner X2 = refill ambient state
-        std::cout << "Hit refill region on lower X2" << std::endl;
+      } else { // lower, inner X2 = refill ambient state        
         u0(m,IDN,k,j,i) = rho0;
         u0(m,IM1,k,j,i) = 0.0;
         u0(m,IM2,k,j,i) = - rho0 * q_shear * Omega0 * x1v;
@@ -200,7 +199,6 @@ void ShearingBoxBCs(Mesh *pm) {
     if (mb_bcs.d_view(m,BoundaryFace::outer_x2) == BoundaryFlag::user) {
       int jg = je + j + 1; // location of outer X2 ghost indexed by j
       if (x1v > 0) { // upper, outer X2 = refill ambient state
-        std::cout << "Hit refill region on upper X2" << std::endl;
         u0(m,IDN,k,jg,i) = rho0;
         u0(m,IM1,k,jg,i) = 0.0;
         u0(m,IM2,k,jg,i) = - rho0 * q_shear * Omega0 * x1v;

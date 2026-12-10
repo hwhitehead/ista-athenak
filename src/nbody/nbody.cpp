@@ -93,6 +93,7 @@ NBody::NBody(MeshBlockPack *ppack, ParameterInput *pin) :
   Omega0  = pin->GetOrAddReal("problem", "Omega0", 0.0);
   q_shear = pin->GetOrAddReal("problem", "q_shear", 1.5);
   cs_iso  = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
+  rho0    = pin->GetOrAddReal("problem", "rho0", 1.0);
 
   // import verbose flag
   verbose = pin->GetOrAddBoolean("nbody", "verbose", false);
