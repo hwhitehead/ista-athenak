@@ -59,6 +59,7 @@ dfloor = 1e-10
 pfloor = 1e-12
 
 <problem>
+user_srcs           = true          # flag user source terms for frame forcing
 Omega0              = 1.0           # rotation rate about central object
 rho0                = 1.0           # midplane density in background
 
