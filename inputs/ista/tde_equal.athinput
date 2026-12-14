@@ -103,7 +103,7 @@ vz1     = 0.0
 r_soft1 = 0.000625
 r_amr1  = 0.005
 t_amr1  = 0.0
-r_disk1 = 0.005503212081491044
+r_disk1 = 0.002751606040745522
 r_cav1  = 0.0
 grade1  = 1
 
@@ -151,7 +151,7 @@ r_cav1 = 0.0
 r_disk0 = None
 r_disk1 = None
 beta0 = 0
-beta1 = 1
+beta1 = 0.5
 r_amr0 = None
 r_amr1 = None
 t_amr0 = None

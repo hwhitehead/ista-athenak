@@ -277,7 +277,7 @@ if __name__ == "__main__":
     IC_dict["r_disk0"] = None # auto set with scaling to periapsis (beta)
     IC_dict["r_disk1"] = None
     IC_dict["beta0"]   = 0    # TDE-like impact parameter = r_d / r_{H,p}
-    IC_dict["beta1"]   = 1
+    IC_dict["beta1"]   = 0.5
     IC_dict["r_amr0"]  = None # auto set as disc width
     IC_dict["r_amr1"]  = None # auto set as disc width
     IC_dict["t_amr0"]  = None
