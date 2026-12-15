@@ -121,8 +121,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   {
     // loop over all cells in MeshBlockPack and set ICs
     par_for("pgen_tde", 
-            DevExeSpace(),               // CPU or GPU execution space
-            0, (pmbp->nmb_thispack-1),   // Loop 1: m = mesh block index (0 to N-1)
+            DevExeSpace(),                     // CPU or GPU execution space
+            0, (pmbp->nmb_thispack-1),         // Loop 1: m = mesh block index (0 to N-1)
             ks_wg, ke_wg,                      // Loop 2: k = z index
             js_wg, je_wg,                      // Loop 3: j = y index
             is_wg, ie_wg,                      // Loop 4: i = x index
@@ -341,6 +341,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   // currently only balanced for single MeshBlockPack deployment and single disc
   bool build_particles = (pin->GetOrAddReal("particles", "ppc", 0) > 0);
   if (build_particles) {
+    std::cout << "Constructing particles in ProblemGenerator::UserProblem on rank " << global_variable::my_rank << std::endl;
     // unpack particle properties
     auto &pr = pmbp->ppart->prtcl_rdata;
     auto &pi = pmbp->ppart->prtcl_idata;
@@ -408,8 +409,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
             (pr(IPZ,p) >= x3min) && (pr(IPZ,p) <= x3max)) {
           pi(PGID,p) = gids + m;
           break;
-        }
-      }
+        } // end mb boundary check
+      } // end mb loop
 
       // free state for use by other threads
       rand_pool64.free_state(rand_gen);  
