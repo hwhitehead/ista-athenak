@@ -59,11 +59,6 @@ pfloor          = 1e-12
 rho0                = 1.0           # homogeneous density of disc
 rho_floor_fac       = 1e-8          # floor value applied to non-disc void
 
-<particles>
-particle_type = cosmic_ray
-ppc = 0.001
-pusher = drift
-
 <nbody>
 num_nbody           = 2                 # number of gravitating bodies in domain
 eta_dt              = 0.1               # prefactor for nbody timestep integration
