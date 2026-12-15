@@ -412,6 +412,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
         } // end mb boundary check
       } // end mb loop
 
+      Kokkos::printf("Particle %d: pos=(%f,%f,%f), vel=(%f,%f,%f), parent=%d\n", p, pr(IPX,p), pr(IPY,p), pr(IPZ,p), pr(IPVX,p), pr(IPVY,p), pr(IPVZ,p), pi(PGID,p));
+
       // free state for use by other threads
       rand_pool64.free_state(rand_gen);  
     });
