@@ -346,7 +346,6 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
     auto &pi = pmbp->ppart->prtcl_idata;
     auto &npart = pmbp->ppart->nprtcl_thispack;
     auto gids = pmbp->gids;
-    auto gide = pmbp->gide;
     int nmb_thispack = pmbp->nmb_thispack;
 
     // generate random state
