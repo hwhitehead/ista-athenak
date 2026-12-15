@@ -122,7 +122,7 @@ variable   = hydro_w    # variables to be output
 dt         = 0.0006388884762880361     # time increment between outputs
 
 <output3>
-nparticles  = 1000
+nparticles  = 100
 file_type   = trk      # Particle data dump
 variable    = prtcl_all
 dt          = 0.0001      # time increment between outputs

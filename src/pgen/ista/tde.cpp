@@ -395,6 +395,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
       // identify parent MeshBlock for particle
       // currently implemented as verbose loop over potential parents
+      pi(PGID,p) = gids; // default to first MeshBlock
       for (int m = 0; m < nmb_thispack; m++) {
         Real &x1min = size.d_view(m).x1min;                   // xmin
         Real &x1max = size.d_view(m).x1max;                   // xmax
