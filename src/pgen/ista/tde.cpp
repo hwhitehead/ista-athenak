@@ -343,6 +343,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   if (build_particles) {
     std::cout << "Constructing particles in ProblemGenerator::UserProblem on rank " << global_variable::my_rank << std::endl;
     // unpack particle properties
+    auto &mbsize = pmbp->pmb->mb_size;
     auto &pr = pmbp->ppart->prtcl_rdata;
     auto &pi = pmbp->ppart->prtcl_idata;
     auto &npart = pmbp->ppart->nprtcl_thispack;
