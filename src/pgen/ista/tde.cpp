@@ -379,9 +379,9 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
       if (soft_mode == 0) {
         g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R_rand, r_soft_host);
       } else {
-        g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
+        g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R_rand, r_soft_host);
       }
-      Real v_phi = Kokkos::sqrt(-g_soft * R * (1.0 - inv_Mach_sqr));
+      Real v_phi = Kokkos::sqrt(-g_soft * R_rand * (1.0 - inv_Mach_sqr));
       if (grade_host != 1.0) { // if retrograde, flip sign of velocity
         v_phi *= -1.0;
       }
