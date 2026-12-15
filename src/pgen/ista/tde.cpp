@@ -103,22 +103,21 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
     }
   } // end nbody loop
 
+  // unpack data pre par_for dispatch
+  auto &w0_                = pmbp->phydro->w0; 
+  const Real inv_Mach      = 1.0 / Mach;
+  const Real inv_Mach_sqr  = SQR(inv_Mach);
+  const Real inv_gm1       = 1.0 / (pmbp->phydro->peos->eos_data.gamma - 1.0);
+  const Real cs_sqr_iso    = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
+  const Real rho_floor_fac = pin->GetOrAddReal("problem", "rho_floor_fac", 1e-8);
+  const Real cs_sqr_floor  = pin->GetOrAddReal("problem", "cs_sqr_floor", 1e-8);
+  const Real G_const       = pin->GetOrAddReal("nbody", "G_const", 1.0);
+  const int soft_mode      = pin->GetOrAddInteger("nbody", "soft_mode", 0); 
+
   // set initial hydrodynamic state
   if (pmbp->phydro != nullptr) 
   {
-
-    // unpack data pre par_for dispatch
-    auto &w0_                = pmbp->phydro->w0; 
-    const Real inv_Mach      = 1.0 / Mach;
-    const Real inv_Mach_sqr  = SQR(inv_Mach);
-    const Real inv_gm1       = 1.0 / (pmbp->phydro->peos->eos_data.gamma - 1.0);
-    const Real cs_sqr_iso    = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
-    const Real rho_floor_fac = pin->GetOrAddReal("problem", "rho_floor_fac", 1e-8);
-    const Real cs_sqr_floor  = pin->GetOrAddReal("problem", "cs_sqr_floor", 1e-8);
-    const Real G_const       = pin->GetOrAddReal("nbody", "G_const", 1.0);
-    const int soft_mode      = pin->GetOrAddInteger("nbody", "soft_mode", 0); 
-
-    // (3) loop over cells
+    // loop over all cells in MeshBlockPack and set ICs
     par_for("pgen_tde", 
             DevExeSpace(),               // CPU or GPU execution space
             0, (pmbp->nmb_thispack-1),   // Loop 1: m = mesh block index (0 to N-1)
@@ -335,5 +334,85 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
     // ===== Convert primitives to conserved variables =====
     pmbp->phydro->peos->PrimToCons(w0_, pmbp->phydro->u0, is_wg, ie_wg, js_wg, je_wg, ks_wg, ke_wg);
   } // end hydro init 
+
+  // determine particle build
+  // currently only balanced for single MeshBlockPack deployment and single disc
+  bool build_particles = (pin->GetOrAddReal("particles", "ppc", 0) > 0);
+  if (build_particles) {
+    // unpack particle properties
+    auto &pr = pmbp->ppart->prtcl_rdata;
+    auto &pi = pmbp->ppart->prtcl_idata;
+    auto &npart = pmbp->ppart->nprtcl_thispack;
+    auto gids = pmbp->gids;
+    auto gide = pmbp->gide;
+    int nmb_thispack = pmbp->nmb_thispack;
+
+    // generate random state
+    Kokkos::Random_XorShift64_Pool<> rand_pool64(pmbp->gids);
+
+    // randomly distribute particles in disc across host
+    par_for("pgen_tde_part",DevExeSpace(),0,(npart-1),
+    KOKKOS_LAMBDA(const int p) {
+      // unpack host properties
+      const Real m_host      = pgen_nbody_data.d_view(host_index, 0);
+      const Real x_host      = pgen_nbody_data.d_view(host_index, 1);
+      const Real y_host      = pgen_nbody_data.d_view(host_index, 2);
+      const Real z_host      = pgen_nbody_data.d_view(host_index, 3);
+      const Real vx_host     = pgen_nbody_data.d_view(host_index, 4);
+      const Real vy_host     = pgen_nbody_data.d_view(host_index, 5);
+      const Real vz_host     = pgen_nbody_data.d_view(host_index, 6);
+      const Real r_soft_host = pgen_nbody_data.d_view(host_index, 7);
+      const Real grade_host  = pgen_nbody_data.d_view(host_index, 8);
+      const Real r_cav_host  = pgen_nbody_data.d_view(host_index, 9);
+      const Real r_disk_host = pgen_nbody_data.d_view(host_index, 10);
+
+      // select random radius and angle in disc
+      auto rand_gen = rand_pool64.get_state();  // get random number state this thread
+      Real R_rand = Kokkos::sqrt(rand_gen.frand() * r_disk_host);
+      Real phi_rand = rand_gen.frand() * 2.0 * M_PI;
+
+      // set velocity in disc (everything softened-Keplerian about host)
+      // velocity profile is such that g + v^2 / r + dPdr / rho = 0
+      Real g_soft;
+      if (soft_mode == 0) {
+        g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
+      } else {
+        g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
+      }
+      Real v_phi = Kokkos::sqrt(-g_soft * R * (1.0 - inv_Mach_sqr));
+      if (grade_host != 1.0) { // if retrograde, flip sign of velocity
+        v_phi *= -1.0;
+      }
+      
+      // set particle position and velocity
+      pr(IPX,p)  = x_host + R_rand * Kokkos::cos(phi_rand);
+      pr(IPY,p)  = y_host + R_rand * Kokkos::sin(phi_rand);
+      pr(IPZ,p)  = z_host;
+      pr(IPVX,p) = vx_host - v_phi * Kokkos::sin(phi_rand);
+      pr(IPVY,p) = vy_host + v_phi * Kokkos::cos(phi_rand);
+      pr(IPVZ,p) = vz_host;
+
+      // identify parent MeshBlock for particle
+      // currently implemented as verbose loop over potential parents
+      for (int m = 0; m < nmb_thispack; m++) {
+        Real &x1min = size.d_view(m).x1min;                   // xmin
+        Real &x1max = size.d_view(m).x1max;                   // xmax
+        Real &x2min = size.d_view(m).x2min;                   // ymin
+        Real &x2max = size.d_view(m).x2max;                   // ymax
+        Real &x3min = size.d_view(m).x3min;                   // zmin
+        Real &x3max = size.d_view(m).x3max;                   // zmax
+        if ((pr(IPX,p) >= x1min) && (pr(IPX,p) <= x1max) &&
+            (pr(IPY,p) >= x2min) && (pr(IPY,p) <= x2max) &&
+            (pr(IPZ,p) >= x3min) && (pr(IPZ,p) <= x3max)) {
+          pi(PGID,p) = gids + m;
+          break;
+        }
+      }
+
+      // free state for use by other threads
+      rand_pool64.free_state(rand_gen);  
+    });
+  } // end particle init
+
   std::cout << "Completed ProblemGenerator::UserProblem on rank " << global_variable::my_rank << std::endl;
 } // end ProblemGenerator
