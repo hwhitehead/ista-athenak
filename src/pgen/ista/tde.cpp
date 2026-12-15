@@ -11,6 +11,7 @@
 #include <memory>
 #include <stdexcept>
 #include <Kokkos_MathematicalFunctions.hpp>
+#include <Kokkos_Random.hpp>
 
 #include "parameter_input.hpp"
 #include "athena.hpp"
@@ -18,6 +19,7 @@
 #include "eos/eos.hpp"
 #include "hydro/hydro.hpp"
 #include "coordinates/cell_locations.hpp"
+#include "particles/particles.hpp"
 
 #include "nbody/nbody.hpp"
 #include "globals.hpp"
@@ -375,7 +377,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
       // velocity profile is such that g + v^2 / r + dPdr / rho = 0
       Real g_soft;
       if (soft_mode == 0) {
-        g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
+        g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R_rand, r_soft_host);
       } else {
         g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
       }
