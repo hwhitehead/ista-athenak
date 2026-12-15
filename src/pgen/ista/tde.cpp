@@ -349,9 +349,40 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
     auto gids = pmbp->gids;
     int nmb_thispack = pmbp->nmb_thispack;
 
+    // initialize particles
+    Kokkos::Random_XorShift64_Pool<> rand_pool64(pmbp->gids);
+    par_for("part_update",DevExeSpace(),0,(npart-1),
+    KOKKOS_LAMBDA(const int p) {
+      auto rand_gen = rand_pool64.get_state();  // get random number state this thread
+      // choose parent MeshBlock randomly
+      int m = static_cast<int>(rand_gen.frand()*(gide - gids + 1.0));
+      pi(PGID,p) = gids + m;
+
+      Real rand = rand_gen.frand();
+      pr(IPX,p) = (1. - rand)*mbsize.d_view(m).x1min + rand*mbsize.d_view(m).x1max;
+      pr(IPX,p) = fmin(pr(IPX,p),mbsize.d_view(m).x1max);
+      pr(IPX,p) = fmax(pr(IPX,p),mbsize.d_view(m).x1min);
+
+      rand = rand_gen.frand();
+      pr(IPY,p) = (1. - rand)*mbsize.d_view(m).x2min + rand*mbsize.d_view(m).x2max;
+      pr(IPY,p) = fmin(pr(IPY,p),mbsize.d_view(m).x2max);
+      pr(IPY,p) = fmax(pr(IPY,p),mbsize.d_view(m).x2min);
+
+      rand = rand_gen.frand();
+      pr(IPZ,p) = (1. - rand)*mbsize.d_view(m).x3min + rand*mbsize.d_view(m).x3max;
+      pr(IPZ,p) = fmin(pr(IPZ,p),mbsize.d_view(m).x3max);
+      pr(IPZ,p) = fmax(pr(IPZ,p),mbsize.d_view(m).x3min);
+
+      pr(IPVX,p) = 2.0*(rand_gen.frand() - 0.5);
+      pr(IPVY,p) = 2.0*(rand_gen.frand() - 0.5);
+      pr(IPVZ,p) = 2.0*(rand_gen.frand() - 0.5);
+
+      rand_pool64.free_state(rand_gen);  // free state for use by other threads
+    });
+
+    /*
     // generate random state
     Kokkos::Random_XorShift64_Pool<> rand_pool64(pmbp->gids);
-
     // randomly distribute particles in disc across host
     par_for("pgen_tde_part",DevExeSpace(),0,(npart-1),
     KOKKOS_LAMBDA(const int p) {
@@ -417,6 +448,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
       // free state for use by other threads
       rand_pool64.free_state(rand_gen);  
     });
+    */
   } // end particle init
 
   std::cout << "Completed ProblemGenerator::UserProblem on rank " << global_variable::my_rank << std::endl;

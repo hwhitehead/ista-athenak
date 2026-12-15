@@ -55,6 +55,11 @@ nu_iso          = 1e-08        # must be non-zero to use alpha prescription
 dfloor          = 1e-12
 pfloor          = 1e-12
 
+<particles>
+particle_type = cosmic_ray
+ppc = 0.001
+pusher = drift
+
 <problem>
 rho0                = 1.0           # homogeneous density of disc
 rho_floor_fac       = 1e-8          # floor value applied to non-disc void
