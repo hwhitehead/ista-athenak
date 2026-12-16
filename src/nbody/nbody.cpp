@@ -1002,7 +1002,7 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
         cons(mb_id, IM3, k, j, i) += dpz_grav;
 
         if (evolve_energy) { // only compute energy change if ideal AND not forced iso
-          // gravity update applied as work done W = rho v dot g -> dW = dp dot v
+          // gravity update applied as work done dEdt = rho v dot g -> dE = dp dot v
           // TEMP: for simplicity, assume acceleration at faces equal to acceleration at center
           const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
                              + dpy_grav * prim(mb_id, IVY, k, j, i)
