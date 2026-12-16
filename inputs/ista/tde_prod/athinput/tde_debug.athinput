@@ -91,12 +91,12 @@ z0      = 0.0
 vx0     = 0.0
 vy0     = 0.0
 vz0     = 0.0
-r_soft1 = 0.000625
-r_amr1  = 0.005
-t_amr1  = 0.0
-r_disk1 = 0.00311765953881872
-r_cav1  = 0.0
-grade1  = 1
+r_soft0 = 0.000625
+r_amr0  = 0.005
+t_amr0  = 0.0
+r_disk0 = 0.00311765953881872
+r_cav0  = 0.0
+grade0  = 1
 
 <output1>
 file_type  = hst         # history data dump
