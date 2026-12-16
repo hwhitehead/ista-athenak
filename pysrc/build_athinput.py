@@ -247,11 +247,11 @@ if __name__ == "__main__":
 
     # binary properties
     IC_dict['a']                = 1.0     # semi-major axis of binary (for e < 1)
-    IC_dict['q']                = 1.0     # mass ratio of binary
+    IC_dict['q']                = 0.01     # mass ratio of binary
     IC_dict['e']                = 1.0     # eccentricity of binary
     IC_dict["R_p"]              = 0.01    # periapsis seperation (for e = 1)
     IC_dict["i_in_pi"]          = 0.0     # inclination of binary  (in units pi)
-    IC_dict['theta_init_in_pi'] = 0.125   # initial true anomaly (from apoapsis, in units pi)
+    IC_dict['theta_init_in_pi'] = 0.125   # initial true anomaly (from apoapsis, in units pi, defval 0.125)
     IC_dict["theta_exit_in_pi"] = None    # if None, symmetrise about pericenter
 
     # set timing based on orbit
@@ -299,7 +299,7 @@ if __name__ == "__main__":
 
     # define path to input template and output
     template_file = os.path.join(os.path.dirname(__file__), "../inputs/ista/templates/tde_template.athinput")
-    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_equal.athinput")
+    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_q0.01.athinput")
     build_athinput(IC_dict, output_file, template_file)
 
     # # construct fiducial suite
