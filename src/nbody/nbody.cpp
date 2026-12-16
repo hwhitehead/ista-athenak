@@ -1306,7 +1306,7 @@ void NBody::NBodyBetaCoolSrcTerm(const Real beta_dt) {
 
       // decay to target internal energy on dynamic or thermal time (set by t_cool_fac)
       const Real inv_t_dyn  = inv_2pi * Kokkos::sqrt(sum_omega_sqr);
-      const Real inv_t_cool = inv_t_dyn * inv_t_cool_fac;
+      const Real inv_t_cool = 1e3 * inv_t_dyn * inv_t_cool_fac;
       const Real dU         = (prim(mb_id, IEN, k, j, i) - U_target) * (Kokkos::exp(-beta_dt * inv_t_cool) - 1.0);
 
       // update total energy (dE_kin = 0)
