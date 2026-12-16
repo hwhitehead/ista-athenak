@@ -1242,6 +1242,8 @@ void NBody::NBodyBlackBodySrcTerm(const Real beta_dt) {
 //! state to step to next, accounting for previous effects of other source terms
 void NBody::NBodyBetaCoolSrcTerm(const Real beta_dt) {
 
+  std::cout << "Starting BetaCool with cooling_mode = " << cooling_mode << std::endl;
+
   // MeshBlock properties
   auto &indcs    = pmy_pack->pmesh->mb_indcs;
   auto &size     = pmy_pack->pmb->mb_size;
