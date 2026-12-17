@@ -1032,8 +1032,8 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
           const Real dphi_xl = -(phi_cc - phi_xl);
           const Real dphi_xr = -(phi_xr - phi_cc);
           cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx1) 
-                                    * (flx1(m,IDN,k,j,i  ) * dphi_xl
-                                     + flx1(m,IDN,k,j,i+1) * dphi_xr);
+                                    * (flx1(mb_id,IDN,k,j,i  ) * dphi_xl
+                                     + flx1(mb_id,IDN,k,j,i+1) * dphi_xr);
 
           const Real dyl = dy - dx2;
           const Real dyr = dy + dx2;
@@ -1044,8 +1044,8 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
           const Real dphi_yl = -(phi_cc - phi_yl);
           const Real dphi_yr = -(phi_yr - phi_cc);
           cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx2) 
-                                    * (flx2(m,IDN,k,j,i) * dphi_yl
-                                     + flx2(m,IDN,k,j + 1,i) * dphi_yr);
+                                    * (flx2(mb_id,IDN,k,j,i) * dphi_yl
+                                     + flx2(mb_id,IDN,k,j + 1,i) * dphi_yr);
 
 
           // ALT: make verbose computation of acceleration on each face
