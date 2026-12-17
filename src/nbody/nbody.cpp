@@ -919,6 +919,7 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
   auto &cons = pmy_pack->phydro->u0;
   bool multi_d = pmy_pack->pmesh->multi_d;
   bool three_d = pmy_pack->pmesh->three_d;
+  auto &mbsize = pmy_pack->pmb->mb_size;
 
   // general NBody properties 
   auto &nbody_data_     = nbody_data;
@@ -966,9 +967,9 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
       const Real z = CellCenterX(k - indcs.ks, indcs.nx3, size.d_view(mb_id).x3min, size.d_view(mb_id).x3max);
 
       // ALT: identify cell sizes for face computations
-      Real hdx = 0.5 * mbsize.d_view(m).dx1;
-      Real hdy = 0.5 * mbsize.d_view(m).dx2;
-      Real hdz = 0.5 * mbsize.d_view(m).dx3;
+      Real hdx = 0.5 * mbsize.d_view(mb_id).dx1;
+      Real hdy = 0.5 * mbsize.d_view(mb_id).dx2;
+      Real hdz = 0.5 * mbsize.d_view(mb_id).dx3;
 
       // loop over bodies in NBody class
       for (int n = 0; n < num_nbody_; n++) {
