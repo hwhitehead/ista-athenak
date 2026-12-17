@@ -905,18 +905,20 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
   // MeshBlock properties
   auto &indcs = pmy_pack->pmesh->mb_indcs;
   auto &size  = pmy_pack->pmb->mb_size;
-  // int is = indcs.is, ie = indcs.ie;
-  // int js = indcs.js, je = indcs.je;
-  // int ks = indcs.ks, ke = indcs.ke;
-  const int is   = indcs.is - indcs.ng; // TODO: decide on proper loop bounds
-  const int ie   = indcs.ie + indcs.ng; 
-  const int js   = (pmy_pack->pmesh->multi_d) ? indcs.js - indcs.ng: indcs.js;
-  const int je   = (pmy_pack->pmesh->multi_d) ? indcs.je + indcs.ng: indcs.je;
-  const int ks   = (pmy_pack->pmesh->three_d) ? indcs.ks - indcs.ng: indcs.ks;
-  const int ke   = (pmy_pack->pmesh->three_d) ? indcs.ke + indcs.ng: indcs.ke;
+  int is = indcs.is, ie = indcs.ie;
+  int js = indcs.js, je = indcs.je;
+  int ks = indcs.ks, ke = indcs.ke;
+  // const int is   = indcs.is - indcs.ng; // TODO: decide on proper loop bounds
+  // const int ie   = indcs.ie + indcs.ng; 
+  // const int js   = (pmy_pack->pmesh->multi_d) ? indcs.js - indcs.ng: indcs.js;
+  // const int je   = (pmy_pack->pmesh->multi_d) ? indcs.je + indcs.ng: indcs.je;
+  // const int ks   = (pmy_pack->pmesh->three_d) ? indcs.ks - indcs.ng: indcs.ks;
+  // const int ke   = (pmy_pack->pmesh->three_d) ? indcs.ke + indcs.ng: indcs.ke;
   int nmb1 = pmy_pack->nmb_thispack - 1;
   auto &prim = pmy_pack->phydro->w0;
   auto &cons = pmy_pack->phydro->u0;
+  bool multi_d = pmy_pack->pmesh->multi_d;
+  bool three_d = pmy_pack->pmesh->three_d;
 
   // general NBody properties 
   auto &nbody_data_     = nbody_data;
@@ -946,15 +948,9 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
 
   // capture flux arrays for energy updates
   DvceArray5D<Real> flx1, flx2, flx3;
-  if (pmy_pack->pmhd != nullptr) {
-    flx1 = pmy_pack->pmhd->uflx.x1f;
-    flx2 = pmy_pack->pmhd->uflx.x2f;
-    flx3 = pmy_pack->pmhd->uflx.x3f;
-  } else {
-    flx1 = pmy_pack->phydro->uflx.x1f;
-    flx2 = pmy_pack->phydro->uflx.x2f;
-    flx3 = pmy_pack->phydro->uflx.x3f;
-  }
+  flx1 = pmy_pack->phydro->uflx.x1f;
+  flx2 = pmy_pack->phydro->uflx.x2f;
+  flx3 = pmy_pack->phydro->uflx.x3f;
 
   par_for("nbody_gravity_src", 
           DevExeSpace(), 
@@ -968,6 +964,11 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
       const Real x = CellCenterX(i - indcs.is, indcs.nx1, size.d_view(mb_id).x1min, size.d_view(mb_id).x1max);
       const Real y = CellCenterX(j - indcs.js, indcs.nx2, size.d_view(mb_id).x2min, size.d_view(mb_id).x2max);
       const Real z = CellCenterX(k - indcs.ks, indcs.nx3, size.d_view(mb_id).x3min, size.d_view(mb_id).x3max);
+
+      // ALT: identify cell sizes for face computations
+      Real hdx = 0.5 * mbsize.d_view(m).dx1;
+      Real hdy = 0.5 * mbsize.d_view(m).dx2;
+      Real hdz = 0.5 * mbsize.d_view(m).dx3;
 
       // loop over bodies in NBody class
       for (int n = 0; n < num_nbody_; n++) {
@@ -1012,12 +1013,44 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
           // const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
           //                    + dpy_grav * prim(mb_id, IVY, k, j, i)
           //                    + dpz_grav * prim(mb_id, IVZ, k, j, i);
-          const Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * ax1
-                                     + flx1(mb_id, IDN, k, j, i + 1) * ax1)
-                              + 0.5 * (flx2(mb_id, IDN, k, j, i)     * ax2
-                                     + flx2(mb_id, IDN, k, j + 1, i) * ax2)
-                              + 0.5 * (flx3(mb_id, IDN, k, j, i)     * ax3
-                                     + flx3(mb_id, IDN, k + 1, j, i) * ax3);
+
+          // ALT: make verbose computation of acceleration on each face
+          const Real dxl = dx - hdx;
+          const Real dxr = dx + hdx;
+          const Real dr_xl = Kokkos::sqrt(SQR(dxl) + SQR(dy) + SQR(dz));
+          const Real dr_xr = Kokkos::sqrt(SQR(dxr) + SQR(dy) + SQR(dz));
+          const Real g_xl = CalcPlummerAcceleration(Gm_n, dr_xl, r_soft) * dxl / dr_xl;
+          const Real g_xr = CalcPlummerAcceleration(Gm_n, dr_xr, r_soft) * dxr / dr_xr;
+          Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * g_xl
+                             + flx1(mb_id, IDN, k, j, i + 1) * g_xr);
+
+          if (multi_d) {
+            const Real dyl = dy - hdy;
+            const Real dyr = dy + hdy;
+            const Real dr_yl = Kokkos::sqrt(SQR(dx) + SQR(dyl) + SQR(dz));
+            const Real dr_yr = Kokkos::sqrt(SQR(dx) + SQR(dyr) + SQR(dz));
+            const Real g_yl = CalcPlummerAcceleration(Gm_n, dr_yl, r_soft) * dyl / dr_yl;
+            const Real g_yr = CalcPlummerAcceleration(Gm_n, dr_yr, r_soft) * dyr / dr_yr;
+            P_grav += 0.5 * (flx2(mb_id, IDN, k, j, i)     * g_yl
+                           + flx2(mb_id, IDN, k, j + 1, i) * g_yr);
+          }
+          
+          if (three_d) {
+            const Real dzl = dz - hdz;
+            const Real dzr = dz + hdz;
+            const Real dr_zl = Kokkos::sqrt(SQR(dx) + SQR(dy) + SQR(dzl));
+            const Real dr_zr = Kokkos::sqrt(SQR(dx) + SQR(dy) + SQR(dzr));
+            const Real g_zl = CalcPlummerAcceleration(Gm_n, dr_zl, r_soft) * dzl / dr_zl;
+            const Real g_zr = CalcPlummerAcceleration(Gm_n, dr_zr, r_soft) * dzr / dr_zr;
+            P_grav += 0.5 * (flx3(mb_id, IDN, k, j, i)     * g_zl
+                           + flx3(mb_id, IDN, k + 1, j, i) * g_zr);
+          }
+          // const Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * ax1
+          //                            + flx1(mb_id, IDN, k, j, i + 1) * ax1)
+          //                     + 0.5 * (flx2(mb_id, IDN, k, j, i)     * ax2
+          //                            + flx2(mb_id, IDN, k, j + 1, i) * ax2)
+          //                     + 0.5 * (flx3(mb_id, IDN, k, j, i)     * ax3
+          //                            + flx3(mb_id, IDN, k + 1, j, i) * ax3);
           const Real dE_grav = beta_dt * P_grav;
           cons(mb_id, IEN, k, j, i) += dE_grav;
         } // end energy evo
