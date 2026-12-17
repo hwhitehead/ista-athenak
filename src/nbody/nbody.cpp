@@ -919,7 +919,7 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
   auto &cons = pmy_pack->phydro->u0;
   bool multi_d = pmy_pack->pmesh->multi_d;
   bool three_d = pmy_pack->pmesh->three_d;
-  auto &mbsize = pmy_pack->pmb->mb_size;
+  auto &mbsize = pmy_pack->pmb->mb_size; // degen with "size"
 
   // general NBody properties 
   auto &nbody_data_     = nbody_data;
@@ -971,6 +971,11 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
       Real hdy = 0.5 * mbsize.d_view(mb_id).dx2;
       Real hdz = 0.5 * mbsize.d_view(mb_id).dx3;
 
+      Real dx1 = mbsize.d_view(mb_id).dx1;
+      Real dx2 = mbsize.d_view(mb_id).dx2;
+      Real dx3 = mbsize.d_view(mb_id).dx3;
+
+
       // loop over bodies in NBody class
       for (int n = 0; n < num_nbody_; n++) {
         // compute body-cell seperation
@@ -1015,45 +1020,74 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
           //                    + dpy_grav * prim(mb_id, IVY, k, j, i)
           //                    + dpz_grav * prim(mb_id, IVZ, k, j, i);
 
-          // ALT: make verbose computation of acceleration on each face
-          const Real dxl = dx - hdx;
-          const Real dxr = dx + hdx;
+          // ALT: make verbose computation of potential difference across each face
+          const Real phi_cc = CalcPlummerPotential(Gm_n, dr, r_soft);
+
+          const Real dxl = dx - dx1;
+          const Real dxr = dx + dx1;
           const Real dr_xl = Kokkos::sqrt(SQR(dxl) + SQR(dy) + SQR(dz));
           const Real dr_xr = Kokkos::sqrt(SQR(dxr) + SQR(dy) + SQR(dz));
-          const Real g_xl = CalcPlummerAcceleration(Gm_n, dr_xl, r_soft) * dxl / dr_xl;
-          const Real g_xr = CalcPlummerAcceleration(Gm_n, dr_xr, r_soft) * dxr / dr_xr;
-          Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * g_xl
-                             + flx1(mb_id, IDN, k, j, i + 1) * g_xr);
+          const Real phi_xl = CalcPlummerPotential(Gm_n, dr_xl, r_soft);
+          const Real phi_xr = CalcPlummerPotential(Gm_n, dr_xr, r_soft);
+          const Real dphi_xl = -(phi_cc - phi_xl);
+          const Real dphi_xr = -(phi_xr - phi_cc);
+          cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx1) 
+                                    * (flx1(m,IDN,k,j,i  ) * dphi_xl
+                                     + flx1(m,IDN,k,j,i+1) * dphi_xr);
 
-          if (multi_d) {
-            const Real dyl = dy - hdy;
-            const Real dyr = dy + hdy;
-            const Real dr_yl = Kokkos::sqrt(SQR(dx) + SQR(dyl) + SQR(dz));
-            const Real dr_yr = Kokkos::sqrt(SQR(dx) + SQR(dyr) + SQR(dz));
-            const Real g_yl = CalcPlummerAcceleration(Gm_n, dr_yl, r_soft) * dyl / dr_yl;
-            const Real g_yr = CalcPlummerAcceleration(Gm_n, dr_yr, r_soft) * dyr / dr_yr;
-            P_grav += 0.5 * (flx2(mb_id, IDN, k, j, i)     * g_yl
-                           + flx2(mb_id, IDN, k, j + 1, i) * g_yr);
-          }
+          const Real dyl = dy - dx2;
+          const Real dyr = dy + dx2;
+          const Real dr_yl = Kokkos::sqrt(SQR(dx) + SQR(dyl) + SQR(dz));
+          const Real dr_yr = Kokkos::sqrt(SQR(dx) + SQR(dyr) + SQR(dz));
+          const Real phi_yl = CalcPlummerPotential(Gm_n, dr_yl, r_soft);
+          const Real phi_yr = CalcPlummerPotential(Gm_n, dr_yr, r_soft);
+          const Real dphi_yl = -(phi_cc - phi_yl);
+          const Real dphi_yr = -(phi_yr - phi_cc);
+          cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx2) 
+                                    * (flx1(m,IDN,k,j,i) * dphi_yl
+                                     + flx1(m,IDN,k,j + 1,i) * dphi_yr);
+
+
+          // ALT: make verbose computation of acceleration on each face
+          // const Real dxl = dx - hdx;
+          // const Real dxr = dx + hdx;
+          // const Real dr_xl = Kokkos::sqrt(SQR(dxl) + SQR(dy) + SQR(dz));
+          // const Real dr_xr = Kokkos::sqrt(SQR(dxr) + SQR(dy) + SQR(dz));
+          // const Real g_xl = CalcPlummerAcceleration(Gm_n, dr_xl, r_soft) * dxl / dr_xl;
+          // const Real g_xr = CalcPlummerAcceleration(Gm_n, dr_xr, r_soft) * dxr / dr_xr;
+          // Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * g_xl
+          //                    + flx1(mb_id, IDN, k, j, i + 1) * g_xr);
+
+          // if (multi_d) {
+          //   const Real dyl = dy - hdy;
+          //   const Real dyr = dy + hdy;
+          //   const Real dr_yl = Kokkos::sqrt(SQR(dx) + SQR(dyl) + SQR(dz));
+          //   const Real dr_yr = Kokkos::sqrt(SQR(dx) + SQR(dyr) + SQR(dz));
+          //   const Real g_yl = CalcPlummerAcceleration(Gm_n, dr_yl, r_soft) * dyl / dr_yl;
+          //   const Real g_yr = CalcPlummerAcceleration(Gm_n, dr_yr, r_soft) * dyr / dr_yr;
+          //   P_grav += 0.5 * (flx2(mb_id, IDN, k, j, i)     * g_yl
+          //                  + flx2(mb_id, IDN, k, j + 1, i) * g_yr);
+          // }
           
-          if (three_d) {
-            const Real dzl = dz - hdz;
-            const Real dzr = dz + hdz;
-            const Real dr_zl = Kokkos::sqrt(SQR(dx) + SQR(dy) + SQR(dzl));
-            const Real dr_zr = Kokkos::sqrt(SQR(dx) + SQR(dy) + SQR(dzr));
-            const Real g_zl = CalcPlummerAcceleration(Gm_n, dr_zl, r_soft) * dzl / dr_zl;
-            const Real g_zr = CalcPlummerAcceleration(Gm_n, dr_zr, r_soft) * dzr / dr_zr;
-            P_grav += 0.5 * (flx3(mb_id, IDN, k, j, i)     * g_zl
-                           + flx3(mb_id, IDN, k + 1, j, i) * g_zr);
-          }
+          // if (three_d) {
+          //   const Real dzl = dz - hdz;
+          //   const Real dzr = dz + hdz;
+          //   const Real dr_zl = Kokkos::sqrt(SQR(dx) + SQR(dy) + SQR(dzl));
+          //   const Real dr_zr = Kokkos::sqrt(SQR(dx) + SQR(dy) + SQR(dzr));
+          //   const Real g_zl = CalcPlummerAcceleration(Gm_n, dr_zl, r_soft) * dzl / dr_zl;
+          //   const Real g_zr = CalcPlummerAcceleration(Gm_n, dr_zr, r_soft) * dzr / dr_zr;
+          //   P_grav += 0.5 * (flx3(mb_id, IDN, k, j, i)     * g_zl
+          //                  + flx3(mb_id, IDN, k + 1, j, i) * g_zr);
+          // }
+
           // const Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * ax1
           //                            + flx1(mb_id, IDN, k, j, i + 1) * ax1)
           //                     + 0.5 * (flx2(mb_id, IDN, k, j, i)     * ax2
           //                            + flx2(mb_id, IDN, k, j + 1, i) * ax2)
           //                     + 0.5 * (flx3(mb_id, IDN, k, j, i)     * ax3
           //                            + flx3(mb_id, IDN, k + 1, j, i) * ax3);
-          const Real dE_grav = beta_dt * P_grav;
-          cons(mb_id, IEN, k, j, i) += dE_grav;
+          // const Real dE_grav = beta_dt * P_grav;
+          // cons(mb_id, IEN, k, j, i) += dE_grav;
         } // end energy evo
 
         // apply acceleration updates AFTER gravity update applied
