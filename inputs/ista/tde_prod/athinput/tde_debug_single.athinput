@@ -5,15 +5,15 @@ basename  = nbody       # problem ID: basename of output filenames
  
 <mesh>
 nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
-nx1       = 272       # Number of zones in X1-direction (root level, dx=0.1)
-x1min     = -0.34     # minimum value of X1
-x1max     = 0.34     # maximum value of X1
+nx1       = 256       # Number of zones in X1-direction (root level, dx=0.1)
+x1min     = -0.01     # minimum value of X1
+x1max     = 0.01     # maximum value of X1
 ix1_bc    = outflow     # inner-X1 boundary flag
 ox1_bc    = outflow     # outer-X1 boundary flag
 
-nx2       = 112       # Number of zones in X2-direction (root level, dx=0.1)
-x2min     = -0.14     # minimum value of X2
-x2max     = 0.14     # maximum value of X2
+nx2       = 256       # Number of zones in X2-direction (root level, dx=0.1)
+x2min     = -0.01     # minimum value of X2
+x2max     = 0.01     # maximum value of X2
 ix2_bc    = outflow     # inner-X2 boundary flag
 ox2_bc    = outflow     # outer-X2 boundary flag
 
@@ -29,7 +29,7 @@ nx2       = 16          # Number of cells in each MeshBlock, X2-dir
 nx3       = 1           # Number of cells in each MeshBlock, X3-dir
 
 <mesh_refinement>
-refinement          = adaptive     # static mesh refinement (SMR)
+#refinement          = adaptive     # static mesh refinement (SMR)
 num_levels          = 7
 refinement_interval = 3
 max_nmb_per_rank    = 4096
@@ -47,7 +47,7 @@ ndiag      = 1.6667     # cycles between diagostic output
 
 <hydro>
 eos             = ideal         # EOS type
-reconstruct     = wenoz          # spatial reconstruction method
+reconstruct     = plm          # spatial reconstruction method
 rsolver         = hlle          # Riemann-solver to be used
 gamma           = 1.4           # gamma = C_p/C_v (ideal only)
 iso_sound_speed = 1.0           # isothermal only

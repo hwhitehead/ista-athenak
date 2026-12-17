@@ -1016,36 +1016,37 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
         if (evolve_energy) { // only compute energy change if ideal AND not forced iso
           // gravity update applied as work done dEdt = rho v dot g -> dE = dp dot v
           // TEMP: for simplicity, assume acceleration at faces equal to acceleration at center
-          // const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
-          //                    + dpy_grav * prim(mb_id, IVY, k, j, i)
-          //                    + dpz_grav * prim(mb_id, IVZ, k, j, i);
+          const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
+                             + dpy_grav * prim(mb_id, IVY, k, j, i)
+                             + dpz_grav * prim(mb_id, IVZ, k, j, i);
+          cons(mb_id, IEN, k, j, i) += dE_grav;
 
           // ALT: make verbose computation of potential difference across each face
-          const Real phi_cc = CalcPlummerPotential(Gm_n, dr, r_soft);
+          // const Real phi_cc = CalcPlummerPotential(Gm_n, dr, r_soft);
 
-          const Real dxl = dx - dx1;
-          const Real dxr = dx + dx1;
-          const Real dr_xl = Kokkos::sqrt(SQR(dxl) + SQR(dy) + SQR(dz));
-          const Real dr_xr = Kokkos::sqrt(SQR(dxr) + SQR(dy) + SQR(dz));
-          const Real phi_xl = CalcPlummerPotential(Gm_n, dr_xl, r_soft);
-          const Real phi_xr = CalcPlummerPotential(Gm_n, dr_xr, r_soft);
-          const Real dphi_xl = -(phi_cc - phi_xl);
-          const Real dphi_xr = -(phi_xr - phi_cc);
-          cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx1) 
-                                    * (flx1(mb_id,IDN,k,j,i  ) * dphi_xl
-                                     + flx1(mb_id,IDN,k,j,i+1) * dphi_xr);
+          // const Real dxl = dx - dx1;
+          // const Real dxr = dx + dx1;
+          // const Real dr_xl = Kokkos::sqrt(SQR(dxl) + SQR(dy) + SQR(dz));
+          // const Real dr_xr = Kokkos::sqrt(SQR(dxr) + SQR(dy) + SQR(dz));
+          // const Real phi_xl = CalcPlummerPotential(Gm_n, dr_xl, r_soft);
+          // const Real phi_xr = CalcPlummerPotential(Gm_n, dr_xr, r_soft);
+          // const Real dphi_xl = -(phi_cc - phi_xl);
+          // const Real dphi_xr = -(phi_xr - phi_cc);
+          // cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx1) 
+          //                           * (flx1(mb_id,IDN,k,j,i  ) * dphi_xl
+          //                            + flx1(mb_id,IDN,k,j,i+1) * dphi_xr);
 
-          const Real dyl = dy - dx2;
-          const Real dyr = dy + dx2;
-          const Real dr_yl = Kokkos::sqrt(SQR(dx) + SQR(dyl) + SQR(dz));
-          const Real dr_yr = Kokkos::sqrt(SQR(dx) + SQR(dyr) + SQR(dz));
-          const Real phi_yl = CalcPlummerPotential(Gm_n, dr_yl, r_soft);
-          const Real phi_yr = CalcPlummerPotential(Gm_n, dr_yr, r_soft);
-          const Real dphi_yl = -(phi_cc - phi_yl);
-          const Real dphi_yr = -(phi_yr - phi_cc);
-          cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx2) 
-                                    * (flx2(mb_id,IDN,k,j,i) * dphi_yl
-                                     + flx2(mb_id,IDN,k,j + 1,i) * dphi_yr);
+          // const Real dyl = dy - dx2;
+          // const Real dyr = dy + dx2;
+          // const Real dr_yl = Kokkos::sqrt(SQR(dx) + SQR(dyl) + SQR(dz));
+          // const Real dr_yr = Kokkos::sqrt(SQR(dx) + SQR(dyr) + SQR(dz));
+          // const Real phi_yl = CalcPlummerPotential(Gm_n, dr_yl, r_soft);
+          // const Real phi_yr = CalcPlummerPotential(Gm_n, dr_yr, r_soft);
+          // const Real dphi_yl = -(phi_cc - phi_yl);
+          // const Real dphi_yr = -(phi_yr - phi_cc);
+          // cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx2) 
+          //                           * (flx2(mb_id,IDN,k,j,i) * dphi_yl
+          //                            + flx2(mb_id,IDN,k,j + 1,i) * dphi_yr);
 
 
           // ALT: make verbose computation of acceleration on each face
