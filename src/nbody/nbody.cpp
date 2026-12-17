@@ -1044,8 +1044,8 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
           const Real dphi_yl = -(phi_cc - phi_yl);
           const Real dphi_yr = -(phi_yr - phi_cc);
           cons(mb_id, IEN, k, j, i) += (0.5 * beta_dt / dx2) 
-                                    * (flx1(m,IDN,k,j,i) * dphi_yl
-                                     + flx1(m,IDN,k,j + 1,i) * dphi_yr);
+                                    * (flx2(m,IDN,k,j,i) * dphi_yl
+                                     + flx2(m,IDN,k,j + 1,i) * dphi_yr);
 
 
           // ALT: make verbose computation of acceleration on each face
