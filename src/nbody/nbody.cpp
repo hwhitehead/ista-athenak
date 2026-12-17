@@ -996,6 +996,11 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
         const Real dpy_grav    = dp_grav_fac * dy;
         const Real dpz_grav    = dp_grav_fac * dz;
 
+        // TEMP: save acceleration for later use in energy update
+        const Real ax1 = g_soft * dx * inv_dr;
+        const Real ax2 = g_soft * dy * inv_dr;
+        const Real ax3 = g_soft * dz * inv_dr;
+
         // apply gravity updates to cell's conserved quantities
         cons(mb_id, IM1, k, j, i) += dpx_grav;
         cons(mb_id, IM2, k, j, i) += dpy_grav;
@@ -1004,9 +1009,15 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
         if (evolve_energy) { // only compute energy change if ideal AND not forced iso
           // gravity update applied as work done dEdt = rho v dot g -> dE = dp dot v
           // TEMP: for simplicity, assume acceleration at faces equal to acceleration at center
-          const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
-                             + dpy_grav * prim(mb_id, IVY, k, j, i)
-                             + dpz_grav * prim(mb_id, IVZ, k, j, i);
+          // const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
+          //                    + dpy_grav * prim(mb_id, IVY, k, j, i)
+          //                    + dpz_grav * prim(mb_id, IVZ, k, j, i);
+          const Real dE_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * ax1
+                                     + flx1(mb_id, IDN, k, j, i + 1) * ax1)
+                              + 0.5 * (flx2(mb_id, IDN, k, j, i)     * ax2
+                                     + flx2(mb_id, IDN, k, j + 1, i) * ax2)
+                              + 0.5 * (flx3(mb_id, IDN, k, j, i)     * ax3
+                                     + flx3(mb_id, IDN, k + 1, j, i) * ax3);
           cons(mb_id, IEN, k, j, i) += dE_grav;
         } // end energy evo
 
