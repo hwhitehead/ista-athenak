@@ -1012,12 +1012,13 @@ void NBody::NBodyPointSrcTerm(const Real beta_dt) {
           // const Real dE_grav = dpx_grav * prim(mb_id, IVX, k, j, i)
           //                    + dpy_grav * prim(mb_id, IVY, k, j, i)
           //                    + dpz_grav * prim(mb_id, IVZ, k, j, i);
-          const Real dE_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * ax1
+          const Real P_grav = 0.5 * (flx1(mb_id, IDN, k, j, i)     * ax1
                                      + flx1(mb_id, IDN, k, j, i + 1) * ax1)
                               + 0.5 * (flx2(mb_id, IDN, k, j, i)     * ax2
                                      + flx2(mb_id, IDN, k, j + 1, i) * ax2)
                               + 0.5 * (flx3(mb_id, IDN, k, j, i)     * ax3
                                      + flx3(mb_id, IDN, k + 1, j, i) * ax3);
+          const Real dE_grav = beta_dt * P_grav;
           cons(mb_id, IEN, k, j, i) += dE_grav;
         } // end energy evo
 
