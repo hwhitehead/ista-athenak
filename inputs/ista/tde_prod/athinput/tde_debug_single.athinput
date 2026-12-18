@@ -5,15 +5,15 @@ basename  = nbody       # problem ID: basename of output filenames
  
 <mesh>
 nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
-nx1       = 256       # Number of zones in X1-direction (root level, dx=0.1)
-x1min     = -0.01     # minimum value of X1
-x1max     = 0.01     # maximum value of X1
+nx1       = 512       # Number of zones in X1-direction (root level, dx=0.1)
+x1min     = -0.02     # minimum value of X1
+x1max     = 0.02     # maximum value of X1
 ix1_bc    = outflow     # inner-X1 boundary flag
 ox1_bc    = outflow     # outer-X1 boundary flag
 
-nx2       = 256       # Number of zones in X2-direction (root level, dx=0.1)
-x2min     = -0.01     # minimum value of X2
-x2max     = 0.01     # maximum value of X2
+nx2       = 512       # Number of zones in X2-direction (root level, dx=0.1)
+x2min     = -0.02     # minimum value of X2
+x2max     = 0.02     # maximum value of X2
 ix2_bc    = outflow     # inner-X2 boundary flag
 ox2_bc    = outflow     # outer-X2 boundary flag
 
@@ -73,7 +73,7 @@ src_accretion       = 0   # boolean: include accretion src for hydro
 sum_backreaction    = 1                 # boolean: collect mdot, acceleration from hydro
 inc_backreaction    = 0                 # boolean: apply mdot, acceleration during live evolution
 verbose             = 0                 # boolean: write progress checks to stdout
-Mach                = 10.0            # Mach number of disc for pgen and cooling
+Mach                = 40.0            # Mach number of disc for pgen and cooling
 alpha               = 0.0           # viscosity scaling parameter
 nu_max              = 1e-3              # ceiling for viscosity computed with constant alpha
 cs_sqr_floor        = 1e-10             # floor for sound speed used in cooling
@@ -94,7 +94,7 @@ vz0     = 0.0
 r_soft0 = 0.000625
 r_amr0  = 0.005
 t_amr0  = 0.0
-r_disk0 = 0.0311765953881872
+r_disk0 = 0.00311765953881872
 r_cav0  = 0.0
 grade0  = 1
 
