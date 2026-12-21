@@ -112,6 +112,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   const Real inv_gm1       = 1.0 / (pmbp->phydro->peos->eos_data.gamma - 1.0);
   const Real cs_sqr_iso    = pin->GetOrAddReal("hydro", "iso_sound_speed", 1.0);
   const Real rho_floor_fac = pin->GetOrAddReal("problem", "rho_floor_fac", 1e-8);
+  const Real rho_slope     = pin->GetOrAddReal("problem", "rho_slope", 0.0); // TODO: allow non-zero support
   const Real cs_sqr_floor  = pin->GetOrAddReal("problem", "cs_sqr_floor", 1e-8);
   const Real G_const       = pin->GetOrAddReal("nbody", "G_const", 1.0);
   const int soft_mode      = pin->GetOrAddInteger("nbody", "soft_mode", 0); 
@@ -172,6 +173,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           const Real grade_host  = pgen_nbody_data.d_view(n, 8);
           const Real r_cav_host  = pgen_nbody_data.d_view(n, 9);
           const Real r_disk_host = pgen_nbody_data.d_view(n, 10);
+          const Real r_b_host    = r_disk_host * 0.05; // TODO: add to athinput?
 
           // if host has no minidisc, skip to next body
           if (r_disk_host <= 0.0) continue;
@@ -183,33 +185,31 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
           // set density using radial and vertical profile
           // disc is ALWAYS in the x-y plane, orbit is rotated
-          const Real outer_profile = 1.0 / Kokkos::cosh(Kokkos::pow(R/r_disk_host,4.0));
-          Real radial_profile;
-          if (alpha == 0.0) {
-            // constant nu -> constant surface density
-            radial_profile = 1.0;
-          } else {
-            // constant alpha -> surface density propto r^-0.5
-            if (R < r_soft_host) { // set as flat within sink
-              radial_profile = Kokkos::pow(r_soft_host / r_disk_host, -0.5);
-            } else {
-              radial_profile = Kokkos::pow(R / r_disk_host, -0.5);
-            }
-          }
-          const Real inner_profile = rho_floor_fac + (1.0 - rho_floor_fac) * Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
-          const Real H_sqr = R_sqr * inv_Mach_sqr;
-          const Real vertical_profile = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
-          Real rho = rho0 * radial_profile * inner_profile * outer_profile * vertical_profile;
+          // enforce radial HSE
+          const Real exp_chi = Kokkos::exp((R - r_disk_host) / r_b_host);
+          const Real window_fac = 1.0 / (1 + Kokkos::exp(chi)) + rho_floor_fac; // smoothed top-hat truncation with floor
+          // const Real power_fac  = Kokkos::pow(r_soft_host, rho_slope); // power law in radius
+          // const Real cavity_fac = Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
+          // const Real vert_fac   = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
+          // const Real rho        = rho0 * (window_fac * power_fac * vert_fac + rho_floor_fac);
+          const Real rho = rho0 * window_fac;
 
-          // set velocity in disc (everything softened-Keplerian about host)
-          // velocity profile is such that g + v^2 / r + dPdr / rho = 0
-          Real g_soft;
+          // compute logarithmic differentials in density and potential
+          Real phi_soft, dphi_dr_soft;
           if (soft_mode == 0) {
-            g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
+            phi_soft = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
+            dphi_dr_soft = -nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
           } else {
-            g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
+            phi_soft = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
+            dphi_dr_soft = -nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
           }
-          Real v_phi = Kokkos::sqrt(-g_soft * R * (1.0 - inv_Mach_sqr));
+          Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
+          dlnrho_dr = drho_dr / rho;
+          dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
+
+          // set velocity to ensure radial hydrostatic equilibrium
+          const Real v_k = Kokkos::sqrt(-g_soft * R);
+          Real v_phi = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + dlnrho_dr / dlnphi_dr));
           if (grade_host != 1.0) { // if retrograde, flip sign of velocity
             v_phi *= -1.0;
           }
@@ -218,24 +218,16 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           const Real vy = vy_host + v_phi * Kokkos::cos(phi);
           const Real vz = vz_host;
 
-          // add local potential to total
-          Real phi_grav;
-          if (soft_mode == 0) {
-            phi_grav = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
-          } else {
-            phi_grav = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
-          }
-
           // compute local orbital frequnecy
           const Real omega_sqr = G_const * pgen_nbody_data.d_view(n, 0) * Kokkos::pow(R, -3.0);
           
           // add local values to sum
           sum_omega_sqr   += omega_sqr;       // used to determine weighting
-          sum_rho         += rho;             // linear sum (no minidisc overlap)
+          sum_rho         += rho;             // linear sum (assume no minidisc overlap)
           weighted_vx_sum += vx * omega_sqr;  // weighted by square orbital frequency
           weighted_vy_sum += vy * omega_sqr;
           weighted_vz_sum += vz * omega_sqr;
-          sum_phi         += phi_grav;        // coherant with constant Mach number profile
+          sum_phi         += phi_soft;        // coherant with constant Mach number profile
         } // end nbody loop
 
         // compute local hydrodynamic properties (applying normalisation and floors)
@@ -269,6 +261,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
         const Real grade_host  = pgen_nbody_data.d_view(host_index, 8);
         const Real r_cav_host  = pgen_nbody_data.d_view(host_index, 9);
         const Real r_disk_host = pgen_nbody_data.d_view(host_index, 10);
+        const Real r_b_host    = r_disk_host * 0.05; // TODO: add to athinput?
 
         // determine distance to host
         const Real R_sqr = SQR(x1v - x_host) + SQR(x2v - y_host);
@@ -277,34 +270,31 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
         // set density using radial and vertical profile
         // disc is ALWAYS in the x-y plane, orbit is rotated
-        const Real outer_profile = 1.0 / Kokkos::cosh(Kokkos::pow(R/r_disk_host,4.0));
-        Real radial_profile;
-        if (alpha == 0.0) {
-          // constant nu -> constant surface density
-          radial_profile = 1.0;
-        } else {
-          // constant alpha -> surface density propto r^-0.5
-          if (R < r_soft_host) { // set as flat within sink
-            radial_profile = Kokkos::pow(r_soft_host / r_disk_host, -0.5);
-          } else {
-            radial_profile = Kokkos::pow(R / r_disk_host, -0.5);
-          }
-        }
-        const Real inner_profile = rho_floor_fac + (1.0 - rho_floor_fac) * Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
-        const Real H_sqr = R_sqr * inv_Mach_sqr;
-        const Real vertical_profile = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
-        Real rho = rho0 * radial_profile * inner_profile * outer_profile * vertical_profile;
-        rho = Kokkos::max(rho, rho0 * rho_floor_fac);
+        // enforce radial HSE
+        const Real exp_chi = Kokkos::exp((R - r_disk_host) / r_b_host);
+        const Real window_fac = 1.0 / (1 + Kokkos::exp(chi)) + rho_floor_fac; // smoothed top-hat truncation with floor
+        // const Real power_fac  = Kokkos::pow(r_soft_host, rho_slope); // power law in radius
+        // const Real cavity_fac = Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
+        // const Real vert_fac   = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
+        // const Real rho        = rho0 * (window_fac * power_fac * vert_fac + rho_floor_fac);
+        const Real rho = rho0 * window_fac;
 
-        // set velocity in disc (everything softened-Keplerian about host)
-        // velocity profile is such that g + v^2 / r + dPdr / rho = 0
-        Real g_soft;
+        // compute logarithmic differentials in density and potential
+        Real phi_soft, dphi_dr_soft;
         if (soft_mode == 0) {
-          g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
+          phi_soft = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
+          dphi_dr_soft = -nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
         } else {
-          g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
+          phi_soft = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
+          dphi_dr_soft = -nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
         }
-        Real v_phi = Kokkos::sqrt(-g_soft * R * (1.0 - inv_Mach_sqr));
+        Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
+        dlnrho_dr = drho_dr / rho;
+        dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
+
+        // set velocity to ensure radial hydrostatic equilibrium
+        const Real v_k = Kokkos::sqrt(-g_soft * R);
+        Real v_phi = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + dlnrho_dr / dlnphi_dr));
         if (grade_host != 1.0) { // if retrograde, flip sign of velocity
           v_phi *= -1.0;
         }
@@ -312,15 +302,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
         const Real vx = vx_host - v_phi * Kokkos::sin(phi);
         const Real vy = vy_host + v_phi * Kokkos::cos(phi);
         const Real vz = vz_host;
-
-        // set pressure using fixed Mach number prescription
-        Real phi_grav;
-        if (soft_mode == 0) {
-          phi_grav = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
-        } else {
-          phi_grav = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
-        }
-        Real cs_sqr_local = -phi_grav * inv_Mach_sqr;
+        Real cs_sqr_local = -phi_soft * inv_Mach_sqr;
         cs_sqr_local      = Kokkos::max(cs_sqr_local, cs_sqr_floor);
         const Real U      = cs_sqr_local * rho * inv_gm1;
         
