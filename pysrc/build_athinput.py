@@ -285,12 +285,12 @@ if __name__ == "__main__":
 
     # set disk properties
     IC_dict["Mach"]   = 40.0
-    IC_dict["alpha"]  = 0.1
-    IC_dict["nu_iso"] = 1e-8 # set to non-zero to allow for adaptive viscosity
+    IC_dict["alpha"]  = 0.0
+    IC_dict["nu_iso"] = 0.0 # set to non-zero to allow for adaptive viscosity
 
     # set resolution and softening
     IC_dict["cells_per_soft"]   = 16 # 10
-    IC_dict["soft_per_rp"]      = 16 # 20
+    IC_dict["soft_per_rp"]      = 32 # 20
     IC_dict["num_levels"]       = 7
     IC_dict["max_nmb_per_rank"] = 4096
     IC_dict["domain_scale"]     = 1.5           # target domain this scale larger than initial binary size
@@ -299,7 +299,7 @@ if __name__ == "__main__":
 
     # define path to input template and output
     template_file = os.path.join(os.path.dirname(__file__), "../inputs/ista/templates/tde_template.athinput")
-    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_q0.01.athinput")
+    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_wenoz_16_32.athinput")
     build_athinput(IC_dict, output_file, template_file)
 
     # # construct fiducial suite
