@@ -187,7 +187,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           // disc is ALWAYS in the x-y plane, orbit is rotated
           // enforce radial HSE
           const Real exp_chi = Kokkos::exp((R - r_disk_host) / r_b_host);
-          const Real window_fac = 1.0 / (1 + Kokkos::exp(chi)) + rho_floor_fac; // smoothed top-hat truncation with floor
+          const Real window_fac = 1.0 / (1 + exp_chi) + rho_floor_fac; // smoothed top-hat truncation with floor
           // const Real power_fac  = Kokkos::pow(r_soft_host, rho_slope); // power law in radius
           // const Real cavity_fac = Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
           // const Real vert_fac   = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
@@ -203,12 +203,12 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
             phi_soft = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
             dphi_dr_soft = -nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
           }
-          Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
-          dlnrho_dr = drho_dr / rho;
-          dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
+          const Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
+          const Real dlnrho_dr = drho_dr / rho;
+          const Real dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
 
           // set velocity to ensure radial hydrostatic equilibrium
-          const Real v_k = Kokkos::sqrt(-g_soft * R);
+          const Real v_k = Kokkos::sqrt(dphi_dr_soft * R);
           Real v_phi = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + dlnrho_dr / dlnphi_dr));
           if (grade_host != 1.0) { // if retrograde, flip sign of velocity
             v_phi *= -1.0;
@@ -272,7 +272,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
         // disc is ALWAYS in the x-y plane, orbit is rotated
         // enforce radial HSE
         const Real exp_chi = Kokkos::exp((R - r_disk_host) / r_b_host);
-        const Real window_fac = 1.0 / (1 + Kokkos::exp(chi)) + rho_floor_fac; // smoothed top-hat truncation with floor
+        const Real window_fac = 1.0 / (1 + exp_chi) + rho_floor_fac; // smoothed top-hat truncation with floor
         // const Real power_fac  = Kokkos::pow(r_soft_host, rho_slope); // power law in radius
         // const Real cavity_fac = Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
         // const Real vert_fac   = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
@@ -288,12 +288,12 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           phi_soft = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
           dphi_dr_soft = -nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
         }
-        Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
-        dlnrho_dr = drho_dr / rho;
-        dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
+        const Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
+        const Real dlnrho_dr = drho_dr / rho;
+        const Real dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
 
         // set velocity to ensure radial hydrostatic equilibrium
-        const Real v_k = Kokkos::sqrt(-g_soft * R);
+        const Real v_k = Kokkos::sqrt(dphi_dr_soft * R);
         Real v_phi = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + dlnrho_dr / dlnphi_dr));
         if (grade_host != 1.0) { // if retrograde, flip sign of velocity
           v_phi *= -1.0;
