@@ -205,7 +205,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           }
           const Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
           const Real dlnrho_dr = drho_dr / rho;
-          const Real dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
+          const Real dlnphi_dr = dphi_dr_soft / phi_soft; // formally dln|phi|_dr
 
           // set velocity to ensure radial hydrostatic equilibrium
           const Real v_k = Kokkos::sqrt(dphi_dr_soft * R);
@@ -290,7 +290,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
         }
         const Real drho_dr = - rho / r_b_host * exp_chi / ((1 + exp_chi) * (1 + rho_floor_fac * (1 + exp_chi)));
         const Real dlnrho_dr = drho_dr / rho;
-        const Real dlnphi_dr = dphi_soft_dr / phi_soft; // formally dln|phi|_dr
+        const Real dlnphi_dr = dphi_dr_soft / phi_soft; // formally dln|phi|_dr
 
         // set velocity to ensure radial hydrostatic equilibrium
         const Real v_k = Kokkos::sqrt(dphi_dr_soft * R);
