@@ -5,13 +5,13 @@ basename  = nbody       # problem ID: basename of output filenames
  
 <mesh>
 nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
-nx1       = 512       # Number of zones in X1-direction (root level, dx=0.1)
+nx1       = 2048       # Number of zones in X1-direction (root level, dx=0.1)
 x1min     = -0.02     # minimum value of X1
 x1max     = 0.02     # maximum value of X1
 ix1_bc    = outflow     # inner-X1 boundary flag
 ox1_bc    = outflow     # outer-X1 boundary flag
 
-nx2       = 512       # Number of zones in X2-direction (root level, dx=0.1)
+nx2       = 2048       # Number of zones in X2-direction (root level, dx=0.1)
 x2min     = -0.02     # minimum value of X2
 x2max     = 0.02     # maximum value of X2
 ix2_bc    = outflow     # inner-X2 boundary flag
@@ -63,6 +63,7 @@ pfloor          = 1e-12
 <problem>
 rho0                = 1.0           # homogeneous density of disc
 rho_floor_fac       = 1e-8          # floor value applied to non-disc void
+cs_sqr_floor_fac    = 1e-8
 
 <nbody>
 num_nbody           = 1                 # number of gravitating bodies in domain
