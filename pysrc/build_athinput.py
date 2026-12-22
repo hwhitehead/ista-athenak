@@ -247,7 +247,7 @@ if __name__ == "__main__":
 
     # binary properties
     IC_dict['a']                = 1.0     # semi-major axis of binary (for e < 1)
-    IC_dict['q']                = 0.01     # mass ratio of binary
+    IC_dict['q']                = 0.1     # mass ratio of binary
     IC_dict['e']                = 1.0     # eccentricity of binary
     IC_dict["R_p"]              = 0.01    # periapsis seperation (for e = 1)
     IC_dict["i_in_pi"]          = 0.0     # inclination of binary  (in units pi)
@@ -290,9 +290,9 @@ if __name__ == "__main__":
 
     # set resolution and softening
     IC_dict["cells_per_soft"]   = 16 # 10
-    IC_dict["soft_per_rp"]      = 32 # 20
+    IC_dict["soft_per_rp"]      = 24 # 20
     IC_dict["num_levels"]       = 7
-    IC_dict["max_nmb_per_rank"] = 4096
+    IC_dict["max_nmb_per_rank"] = 8192
     IC_dict["domain_scale"]     = 1.5           # target domain this scale larger than initial binary size
     IC_dict["three_d"]          = False              # currently inactive
     IC_dict["cells_per_mb"]     = 16

@@ -5,15 +5,15 @@ basename  = nbody       # problem ID: basename of output filenames
  
 <mesh>
 nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
-nx1       = 576       # Number of zones in X1-direction (root level, dx=0.1)
-x1min     = -0.36     # minimum value of X1
-x1max     = 0.36     # maximum value of X1
+nx1       = 400       # Number of zones in X1-direction (root level, dx=0.1)
+x1min     = -0.33333333333333337     # minimum value of X1
+x1max     = 0.33333333333333337     # maximum value of X1
 ix1_bc    = outflow     # inner-X1 boundary flag
 ox1_bc    = outflow     # outer-X1 boundary flag
 
-nx2       = 240       # Number of zones in X2-direction (root level, dx=0.1)
-x2min     = -0.15     # minimum value of X2
-x2max     = 0.15     # maximum value of X2
+nx2       = 176       # Number of zones in X2-direction (root level, dx=0.1)
+x2min     = -0.14666666666666667     # minimum value of X2
+x2max     = 0.14666666666666667     # maximum value of X2
 ix2_bc    = outflow     # inner-X2 boundary flag
 ox2_bc    = outflow     # outer-X2 boundary flag
 
@@ -32,7 +32,7 @@ nx3       = 1           # Number of cells in each MeshBlock, X3-dir
 refinement          = adaptive     # static mesh refinement (SMR)
 num_levels          = 7
 refinement_interval = 3
-max_nmb_per_rank    = 4096
+max_nmb_per_rank    = 8192
 
 <amr_criterion0>
 method = user
@@ -42,12 +42,12 @@ evolution  = dynamic    # dynamic/kinematic/static
 integrator = rk2        # time integration algorithm
 cfl_number = 0.2        # The Courant, Friedrichs, & Lewy (CFL) Number
 nlim       = -1         # cycle limit
-tlim       = 0.13334928952087935        # time limit
+tlim       = 0.12777769525760724        # time limit
 ndiag      = 1.6667     # cycles between diagostic output
 
 <hydro>
 eos             = ideal         # EOS type
-reconstruct     = plm          # spatial reconstruction method
+reconstruct     = wenoz          # spatial reconstruction method
 rsolver         = hlle          # Riemann-solver to be used
 gamma           = 1.4           # gamma = C_p/C_v (ideal only)
 iso_sound_speed = 1.0           # isothermal only
@@ -80,54 +80,54 @@ soft_mode           = 0       # gravitational softening mode 0 = plummer, 1 = sp
 torq_mode           = 0                 # (INACTIVE) angular momentum removal in sink 0 = torque free, 1 = free fall 
 
 m0      = 1.0
-x0      = -0.0024033804325829878
-y0      = -0.0009955127707179897
+x0      = -0.022067402153716525
+y0      = -0.009140617258410633
 z0      = -0.0
-vx0     = 0.026925512342103785
-vy0     = 0.005355817402878062
+vx0     = 0.25800511746750493
+vy0     = 0.05132040871152816
 vz0     = -0.0
-r_soft0 = 0.0003125
+r_soft0 = 0.0004166666666666667
 r_amr0  = 0.01
-t_amr0  = 0.05000598357032976
+t_amr0  = 0.047916635721602714
 r_disk0 = 0.0
 r_cav0  = 0.0
 grade0  = 1
 
-m1      = 0.01
-x1      = 0.2403380432582988
-y1      = 0.09955127707179896
+m1      = 0.1
+x1      = 0.22067402153716525
+y1      = 0.09140617258410633
 z1      = 0.0
-vx1     = -2.6925512342103786
-vy1     = -0.5355817402878063
+vx1     = -2.580051174675049
+vy1     = -0.5132040871152815
 vz1     = 0.0
-r_soft1 = 0.0003125
+r_soft1 = 0.0004166666666666667
 r_amr1  = 0.005
 t_amr1  = 0.0
-r_disk1 = 0.0007444275915571534
+r_disk1 = 0.00155882976940936
 r_cav1  = 0.0
 grade1  = 1
 
 <output1>
 file_type  = hst         # history data dump
-dt         = 1.3334928952087935e-05      # time increment between outputs
+dt         = 1.2777769525760723e-05      # time increment between outputs
 
 <output2>
 file_type  = bin        # native binary data dump (vtk writer doesn't support SMR/AMR)
 variable   = hydro_w    # variables to be output
-dt         = 0.0006667464476043968     # time increment between outputs
+dt         = 0.0006388884762880361     # time increment between outputs
 
 <refined_region1>
-x1min = 0.2328380432582988
-x1max = 0.2478380432582988
-x2min = 0.09205127707179897
-x2max = 0.10705127707179896
+x1min = 0.21317402153716525
+x1max = 0.22817402153716526
+x2min = 0.08390617258410632
+x2max = 0.09890617258410633
 x3min = -0.05
 x3max = 0.05
 level = 6
 
 <comment>
 a = 1.0
-q = 0.01
+q = 0.1
 e = 1.0
 R_p = 0.01
 i_in_pi = 0.0
@@ -160,9 +160,9 @@ Mach = 40.0
 alpha = 0.0
 nu_iso = 0.0
 cells_per_soft = 16
-soft_per_rp = 32
+soft_per_rp = 24
 num_levels = 7
-max_nmb_per_rank = 4096
+max_nmb_per_rank = 8192
 domain_scale = 1.5
 three_d = False
 cells_per_mb = 16
