@@ -354,7 +354,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           const Real rho     = rho0 * (D * W + rho_floor_fac);
           const Real drho_dr = (W * dD_dr + D * dW_dr); 
           const Real v_k     = Kokkos::sqrt(dphi_dr * R);
-          //Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + drho_dr * phi / (rho * dphi_dr)));
+          Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + drho_dr * phi / (rho * dphi_dr)));
           Real v_orb = v_k * Kokkos::sqrt(1 - inv_Mach_sqr);
           if (grade_host != 1.0) { // if retrograde, flip sign of velocity
             v_orb *= -1.0;
