@@ -39,7 +39,7 @@ method = user
 
 <time>
 evolution  = dynamic    # dynamic/kinematic/static
-integrator = rk2        # time integration algorithm
+integrator = rk4        # time integration algorithm
 cfl_number = 0.2        # The Courant, Friedrichs, & Lewy (CFL) Number
 nlim       = -1         # cycle limit
 tlim       = 0.12777769525760724        # time limit
