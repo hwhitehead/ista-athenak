@@ -331,10 +331,12 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           
           // compute window function W and radial gradient dW_dr
           const Real r_b_host = r_disk_host * 0.1; // TODO: make athinput option
+          const Real dW_dr_min = -1.0 / (4 * r_b_host);
           const Real chi = (R - r_disk_host) / r_b_host;
           const Real exp_chi = Kokkos::exp(chi);
           const Real W = 1.0 / (1 + exp_chi);
-          const Real dW_dr = -(1.0/r_b_host) * exp_chi * W / (1 + exp_chi);
+          Real dW_dr = -(1.0/r_b_host) * exp_chi * W / (1 + exp_chi);
+          dW_dr = Kokkos::max(dW_dr, dW_dr_min);
 
           // compute power-law function D and radial gradient dD_dr
           const Real D = Kokkos::pow(SQR(R) + SQR(r_soft_host), 0.5 * rho_slope);
