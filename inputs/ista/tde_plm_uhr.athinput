@@ -5,15 +5,15 @@ basename  = nbody       # problem ID: basename of output filenames
  
 <mesh>
 nghost    = 4           # Number of ghost cells (must be even for SMR/AMR)
-nx1       = 608       # Number of zones in X1-direction (root level, dx=0.1)
-x1min     = -0.3377777777777778     # minimum value of X1
-x1max     = 0.3377777777777778     # maximum value of X1
+nx1       = 272       # Number of zones in X1-direction (root level, dx=0.1)
+x1min     = -0.34     # minimum value of X1
+x1max     = 0.34     # maximum value of X1
 ix1_bc    = outflow     # inner-X1 boundary flag
 ox1_bc    = outflow     # outer-X1 boundary flag
 
-nx2       = 256       # Number of zones in X2-direction (root level, dx=0.1)
-x2min     = -0.14222222222222222     # minimum value of X2
-x2max     = 0.14222222222222222     # maximum value of X2
+nx2       = 112       # Number of zones in X2-direction (root level, dx=0.1)
+x2min     = -0.14     # minimum value of X2
+x2max     = 0.14     # maximum value of X2
 ix2_bc    = outflow     # inner-X2 boundary flag
 ox2_bc    = outflow     # outer-X2 boundary flag
 
@@ -30,16 +30,16 @@ nx3       = 1           # Number of cells in each MeshBlock, X3-dir
 
 <mesh_refinement>
 refinement          = adaptive     # static mesh refinement (SMR)
-num_levels          = 7
+num_levels          = 8
 refinement_interval = 3
-max_nmb_per_rank    = 8192
+max_nmb_per_rank    = 12288
 
 <amr_criterion0>
 method = user
 
 <time>
 evolution  = dynamic    # dynamic/kinematic/static
-integrator = rk2        # time integration algorithm
+integrator = plm        # time integration algorithm
 cfl_number = 0.2        # The Courant, Friedrichs, & Lewy (CFL) Number
 nlim       = -1         # cycle limit
 tlim       = 0.12777769525760724        # time limit
@@ -68,7 +68,7 @@ src_accretion       = 0   # boolean: include accretion src for hydro
 sum_backreaction    = 1                 # boolean: collect mdot, acceleration from hydro
 inc_backreaction    = 0                 # boolean: apply mdot, acceleration during live evolution
 verbose             = 0                 # boolean: write progress checks to stdout
-Mach                = 40.0            # Mach number of disc for pgen and cooling
+Mach                = 25.0            # Mach number of disc for pgen and cooling
 alpha               = 0.0           # viscosity scaling parameter
 nu_max              = 1e-3              # ceiling for viscosity computed with constant alpha
 cs_sqr_floor        = 1e-10             # floor for sound speed used in cooling
@@ -86,7 +86,7 @@ z0      = -0.0
 vx0     = 0.25800511746750493
 vy0     = 0.05132040871152816
 vz0     = -0.0
-r_soft0 = 0.0004166666666666667
+r_soft0 = 0.000625
 r_amr0  = 0.01
 t_amr0  = 0.047916635721602714
 r_disk0 = 0.0
@@ -100,7 +100,7 @@ z1      = 0.0
 vx1     = -2.580051174675049
 vy1     = -0.5132040871152815
 vz1     = 0.0
-r_soft1 = 0.0004166666666666667
+r_soft1 = 0.000625
 r_amr1  = 0.005
 t_amr1  = 0.0
 r_disk1 = 0.00311765953881872
@@ -123,7 +123,7 @@ x2min = 0.08390617258410632
 x2max = 0.09890617258410633
 x3min = -0.05
 x3max = 0.05
-level = 6
+level = 7
 
 <comment>
 a = 1.0
@@ -156,12 +156,12 @@ r_amr0 = None
 r_amr1 = None
 t_amr0 = None
 t_amr1 = None
-Mach = 40.0
+Mach = 25.0
 alpha = 0.0
 nu_iso = 0.0
-cells_per_soft = 24
-soft_per_rp = 24
-num_levels = 7
+cells_per_soft = 32
+soft_per_rp = 16
+num_levels = 8
 max_nmb_per_rank = 8192
 domain_scale = 1.5
 three_d = False
