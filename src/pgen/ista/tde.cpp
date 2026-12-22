@@ -105,8 +105,6 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
     }
   } // end nbody loop
 
-  std::cout << "host_index = " << host_index << std::endl; // TEMP
-
   // unpack data pre par_for dispatch
   auto &w0_                = pmbp->phydro->w0; 
   const Real inv_Mach      = 1.0 / Mach;
@@ -118,6 +116,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   const Real cs_sqr_floor  = pin->GetOrAddReal("problem", "cs_sqr_floor", 1e-8);
   const Real G_const       = pin->GetOrAddReal("nbody", "G_const", 1.0);
   const int soft_mode      = pin->GetOrAddInteger("nbody", "soft_mode", 0); 
+
+  bool use_old_IC = false;
 
   // set initial hydrodynamic state
   if (pmbp->phydro != nullptr) 
@@ -269,55 +269,100 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
         const Real z = x3v - z_host;
         const Real R = Kokkos::sqrt(R_sqr);
 
-        // set density using radial and vertical profile
-        // disc is ALWAYS in the x-y plane, orbit is rotated
-        const Real outer_profile = 1.0 / Kokkos::cosh(Kokkos::pow(R/r_disk_host,4.0));
-        Real radial_profile;
-        if (alpha == 0.0) {
-          // constant nu -> constant surface density
-          radial_profile = 1.0;
-        } else {
-          // constant alpha -> surface density propto r^-0.5
-          if (R < r_soft_host) { // set as flat within sink
-            radial_profile = Kokkos::pow(r_soft_host / r_disk_host, -0.5);
+        if (use_old_IC) {
+          // set density using radial and vertical profile
+          // disc is ALWAYS in the x-y plane, orbit is rotated
+          const Real outer_profile = 1.0 / Kokkos::cosh(Kokkos::pow(R/r_disk_host,4.0));
+          Real radial_profile;
+          if (alpha == 0.0) {
+            // constant nu -> constant surface density
+            radial_profile = 1.0;
           } else {
-            radial_profile = Kokkos::pow(R / r_disk_host, -0.5);
+            // constant alpha -> surface density propto r^-0.5
+            if (R < r_soft_host) { // set as flat within sink
+              radial_profile = Kokkos::pow(r_soft_host / r_disk_host, -0.5);
+            } else {
+              radial_profile = Kokkos::pow(R / r_disk_host, -0.5);
+            }
           }
-        }
-        const Real inner_profile = rho_floor_fac + (1.0 - rho_floor_fac) * Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
-        const Real H_sqr = R_sqr * inv_Mach_sqr;
-        const Real vertical_profile = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
-        Real rho = rho0 * radial_profile * inner_profile * outer_profile * vertical_profile;
-        rho = Kokkos::max(rho, rho0 * rho_floor_fac);
+          const Real inner_profile = rho_floor_fac + (1.0 - rho_floor_fac) * Kokkos::exp(-Kokkos::pow((r_cav_host / R), 4.0));
+          const Real H_sqr = R_sqr * inv_Mach_sqr;
+          const Real vertical_profile = Kokkos::exp(-0.5 * SQR(z) / H_sqr); // unity if 2D
+          Real rho = rho0 * radial_profile * inner_profile * outer_profile * vertical_profile;
+          rho = Kokkos::max(rho, rho0 * rho_floor_fac);
 
-        // set velocity in disc (everything softened-Keplerian about host)
-        // velocity profile is such that g + v^2 / r + dPdr / rho = 0
-        Real g_soft;
-        if (soft_mode == 0) {
-          g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
-        } else {
-          g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
-        }
-        Real v_phi = Kokkos::sqrt(-g_soft * R * (1.0 - inv_Mach_sqr));
-        if (grade_host != 1.0) { // if retrograde, flip sign of velocity
-          v_phi *= -1.0;
-        }
-        const Real phi = Kokkos::atan2(x2v - y_host, x1v - x_host); // RH argument from +x axis
-        const Real vx = vx_host - v_phi * Kokkos::sin(phi);
-        const Real vy = vy_host + v_phi * Kokkos::cos(phi);
-        const Real vz = vz_host;
+          // set velocity in disc (everything softened-Keplerian about host)
+          // velocity profile is such that g + v^2 / r + dPdr / rho = 0
+          Real g_soft;
+          if (soft_mode == 0) {
+            g_soft = nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
+          } else {
+            g_soft = nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
+          }
+          Real v_phi = Kokkos::sqrt(-g_soft * R * (1.0 - inv_Mach_sqr));
+          if (grade_host != 1.0) { // if retrograde, flip sign of velocity
+            v_phi *= -1.0;
+          }
+          const Real phi = Kokkos::atan2(x2v - y_host, x1v - x_host); // RH argument from +x axis
+          const Real vx = vx_host - v_phi * Kokkos::sin(phi);
+          const Real vy = vy_host + v_phi * Kokkos::cos(phi);
+          const Real vz = vz_host;
 
-        // set pressure using fixed Mach number prescription
-        Real phi_grav;
-        if (soft_mode == 0) {
-          phi_grav = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
+          // set pressure using fixed Mach number prescription
+          Real phi_grav;
+          if (soft_mode == 0) {
+            phi_grav = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
+          } else {
+            phi_grav = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
+          }
+          Real cs_sqr_local = -phi_grav * inv_Mach_sqr;
+          cs_sqr_local      = Kokkos::max(cs_sqr_local, cs_sqr_floor);
+          const Real U      = cs_sqr_local * rho * inv_gm1;
         } else {
-          phi_grav = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
+          // use HSE formatting for outer edge
+          
+          // compute window function W and radial gradient dW_dr
+          const Real r_b_host = r_disk_host * 0.05; // TODO: make athinput option
+          const Real chi = (R - r_disk_host) / r_b_host;
+          const Real exp_chi = Kokkos::exp(chi);
+          const Real W = 1.0 / (1 + exp_chi);
+          const Real dWdr = -1.0/r_disk_host * exp_chi * W / (1 + exp_chi);
+
+          // compute power-law function D and radial gradient dD_dr
+          const Real D = Kokkos::pow(SQR(R) + SQR(r_soft_host), 0.5 * rho_slope);
+          const Real dD_dr = -rho_slope * R * D / (SQR(R) + SQR(r_soft_host));
+
+          // compute potential phi and gradient in potential dphi_dr
+          Real phi, dphi_dr;
+          if (soft_mode == 0) {
+            phi     = nbody::CalcPlummerPotential(G_const * m_host, R, r_soft_host);
+            dphi_dr = -nbody::CalcPlummerAcceleration(G_const * m_host, R, r_soft_host);
+          } else {
+            phi     = nbody::CalcSplinePotential(G_const * m_host, R, r_soft_host);
+            dphi_dr = -nbody::CalcSplineAcceleration(G_const * m_host, R, r_soft_host);
+          }
+
+          // compute density and orbital velocity
+          const Real rho     = rho0 * (D * W + rho_floor_fac);
+          const Real drho_dr = (W * dD_dr + D * dW_dr); 
+          const Real v_k     = Kokkos::sqrt(dphi_dr * R);
+          Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + drho_dr * phi / (rho * dphi_dr)));
+          if (grade_host != 1.0) { // if retrograde, flip sign of velocity
+            v_orb *= -1.0;
+          }
+
+          // project velocity into host frame
+          const Real arg = Kokkos::atan2(x2v - y_host, x1v - x_host); // RH argument from +x axis
+          const Real vx = vx_host - v_phi * Kokkos::sin(arg);
+          const Real vy = vy_host + v_phi * Kokkos::cos(arg);
+          const Real vz = vz_host;
+
+          // compute local temperature via potential
+          Real cs_sqr_local = -phi * inv_Mach_sqr;
+          cs_sqr_local      = Kokkos::max(cs_sqr_local, cs_sqr_floor);
+          const Real U      = cs_sqr_local * rho * inv_gm1;
         }
-        Real cs_sqr_local = -phi_grav * inv_Mach_sqr;
-        cs_sqr_local      = Kokkos::max(cs_sqr_local, cs_sqr_floor);
-        const Real U      = cs_sqr_local * rho * inv_gm1;
-        
+
         // ===== Set primitive variables =====
         w0_(m, IDN, k, j, i)               = rho;              
         w0_(m, IVX, k, j, i)               = vx;               
