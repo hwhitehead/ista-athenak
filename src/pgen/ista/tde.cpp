@@ -357,7 +357,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           const Real log_fac_denom = rho * dphi_dr + FLT_MIN;
           const Real log_fac = log_fac_numer / log_fac_denom;
           const Real v_k     = Kokkos::sqrt(dphi_dr * R);
-          Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + log_fac));
+          Real v_orb = v_k;
+          //Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + log_fac));
           if (grade_host != 1.0) { // if retrograde, flip sign of velocity
             v_orb *= -1.0;
           }
