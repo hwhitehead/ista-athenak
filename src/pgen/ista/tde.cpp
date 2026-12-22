@@ -117,7 +117,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   const Real G_const       = pin->GetOrAddReal("nbody", "G_const", 1.0);
   const int soft_mode      = pin->GetOrAddInteger("nbody", "soft_mode", 0); 
 
-  bool use_old_IC = true;
+  bool use_old_IC = false;
 
   // set initial hydrodynamic state
   if (pmbp->phydro != nullptr) 
@@ -330,11 +330,11 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           // use HSE formatting for outer edge
           
           // compute window function W and radial gradient dW_dr
-          const Real r_b_host = r_disk_host * 0.05; // TODO: make athinput option
+          const Real r_b_host = r_disk_host * 0.1; // TODO: make athinput option
           const Real chi = (R - r_disk_host) / r_b_host;
           const Real exp_chi = Kokkos::exp(chi);
           const Real W = 1.0 / (1 + exp_chi);
-          const Real dW_dr = -1.0/r_disk_host * exp_chi * W / (1 + exp_chi);
+          const Real dW_dr = -(1.0/r_disk_host) * exp_chi * W / (1 + exp_chi);
 
           // compute power-law function D and radial gradient dD_dr
           const Real D = Kokkos::pow(SQR(R) + SQR(r_soft_host), 0.5 * rho_slope);
@@ -354,7 +354,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           const Real rho     = rho0 * (D * W + rho_floor_fac);
           const Real drho_dr = (W * dD_dr + D * dW_dr); 
           const Real v_k     = Kokkos::sqrt(dphi_dr * R);
-          Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + drho_dr * phi / (rho * dphi_dr)));
+          //Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + drho_dr * phi / (rho * dphi_dr)));
+          Real v_orb = v_k * Kokkos::sqrt(1 - inv_Mach_sqr);
           if (grade_host != 1.0) { // if retrograde, flip sign of velocity
             v_orb *= -1.0;
           }
