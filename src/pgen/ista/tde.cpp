@@ -361,6 +361,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           if (Kokkos::abs(log_fac) > 20) {
             Kokkos::printf("log_fac = %f, phi = %f, dphi_dr = %f, rho = %f, drho_dr = %f\n", 
                             log_fac, phi, dphi_dr, rho, drho_dr);
+            Kokkos::printf("W = %f, dD_dr = %f, D = %f, dW_dr = %f, W = %f\n",
+                            W, dD_dr, D, dW_dr, W);
             log_fac = 0.0;
           }
           const Real v_k     = Kokkos::sqrt(dphi_dr * R);
