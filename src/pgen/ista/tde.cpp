@@ -117,7 +117,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
   const Real G_const       = pin->GetOrAddReal("nbody", "G_const", 1.0);
   const int soft_mode      = pin->GetOrAddInteger("nbody", "soft_mode", 0); 
 
-  bool use_old_IC = false;
+  bool use_old_IC = true;
 
   // set initial hydrodynamic state
   if (pmbp->phydro != nullptr) 
