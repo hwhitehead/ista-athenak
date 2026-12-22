@@ -289,7 +289,7 @@ if __name__ == "__main__":
     IC_dict["nu_iso"] = 0.0 # set to non-zero to allow for adaptive viscosity
 
     # set resolution and softening
-    IC_dict["cells_per_soft"]   = 16 # 10
+    IC_dict["cells_per_soft"]   = 24 # 10
     IC_dict["soft_per_rp"]      = 24 # 20
     IC_dict["num_levels"]       = 7
     IC_dict["max_nmb_per_rank"] = 8192
@@ -299,7 +299,7 @@ if __name__ == "__main__":
 
     # define path to input template and output
     template_file = os.path.join(os.path.dirname(__file__), "../inputs/ista/templates/tde_template.athinput")
-    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_wenoz_16_24.athinput")
+    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_wenoz_24_24.athinput")
     build_athinput(IC_dict, output_file, template_file)
 
     # # construct fiducial suite

@@ -355,24 +355,11 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           // compute density and orbital velocity
           const Real rho     = rho0 * (D * W + rho_floor_fac);
           const Real drho_dr = (W * dD_dr + D * dW_dr); 
-          // const Real log_fac_numer = drho_dr * phi + FLT_MIN;
-          // const Real log_fac_denom = rho * dphi_dr + FLT_MIN;
-          // const Real log_fac = log_fac_numer / log_fac_denom;
-
-          Real log_fac = (drho_dr * phi) / (rho * dphi_dr); // WIP: INF values at init
-          if (D * W < rho_floor_fac) {
+          Real log_fac = (drho_dr * phi) / (rho * dphi_dr); 
+          if (D * W < rho_floor_fac) { // results in stable disc for relevant density range
             log_fac = 0.0;
           }
-          
-          // if (Kokkos::abs(log_fac) > 20) {
-          //   Kokkos::printf("log_fac = %f, phi = %f, dphi_dr = %f, rho = %f, drho_dr = %f\n", 
-          //                   log_fac, phi, dphi_dr, rho, drho_dr);
-          //   Kokkos::printf("W = %f, dD_dr = %f, D = %f, dW_dr = %f\n",
-          //                   W, dD_dr, D, dW_dr);
-          //   log_fac = 0.0;
-          // }
           const Real v_k     = Kokkos::sqrt(dphi_dr * R);
-          //Real v_orb = v_k;
           Real v_orb         = v_k * Kokkos::sqrt(1 - inv_Mach_sqr * (1 + log_fac));
           if (grade_host != 1.0) { // if retrograde, flip sign of velocity
             v_orb *= -1.0;
