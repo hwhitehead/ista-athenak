@@ -318,6 +318,14 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           Real cs_sqr_local = -phi_grav * inv_Mach_sqr;
           cs_sqr_local      = Kokkos::max(cs_sqr_local, cs_sqr_floor);
           const Real U      = cs_sqr_local * rho * inv_gm1;
+
+          // ===== Set primitive variables =====
+          w0_(m, IDN, k, j, i)               = rho;              
+          w0_(m, IVX, k, j, i)               = vx;               
+          w0_(m, IVY, k, j, i)               = vy;               
+          if (three_d) w0_(m, IVZ, k, j, i)  = vz;             
+          if (is_ideal) w0_(m, IEN, k, j, i) = U; 
+
         } else {
           // use HSE formatting for outer edge
           
@@ -326,7 +334,7 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
           const Real chi = (R - r_disk_host) / r_b_host;
           const Real exp_chi = Kokkos::exp(chi);
           const Real W = 1.0 / (1 + exp_chi);
-          const Real dWdr = -1.0/r_disk_host * exp_chi * W / (1 + exp_chi);
+          const Real dW_dr = -1.0/r_disk_host * exp_chi * W / (1 + exp_chi);
 
           // compute power-law function D and radial gradient dD_dr
           const Real D = Kokkos::pow(SQR(R) + SQR(r_soft_host), 0.5 * rho_slope);
@@ -353,22 +361,22 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
 
           // project velocity into host frame
           const Real arg = Kokkos::atan2(x2v - y_host, x1v - x_host); // RH argument from +x axis
-          const Real vx = vx_host - v_phi * Kokkos::sin(arg);
-          const Real vy = vy_host + v_phi * Kokkos::cos(arg);
+          const Real vx = vx_host - v_orb * Kokkos::sin(arg);
+          const Real vy = vy_host + v_orb * Kokkos::cos(arg);
           const Real vz = vz_host;
 
           // compute local temperature via potential
           Real cs_sqr_local = -phi * inv_Mach_sqr;
           cs_sqr_local      = Kokkos::max(cs_sqr_local, cs_sqr_floor);
           const Real U      = cs_sqr_local * rho * inv_gm1;
-        }
 
-        // ===== Set primitive variables =====
-        w0_(m, IDN, k, j, i)               = rho;              
-        w0_(m, IVX, k, j, i)               = vx;               
-        w0_(m, IVY, k, j, i)               = vy;               
-        if (three_d) w0_(m, IVZ, k, j, i)  = vz;             
-        if (is_ideal) w0_(m, IEN, k, j, i) = U;   
+          // ===== Set primitive variables =====
+          w0_(m, IDN, k, j, i)               = rho;              
+          w0_(m, IVX, k, j, i)               = vx;               
+          w0_(m, IVY, k, j, i)               = vy;               
+          if (three_d) w0_(m, IVZ, k, j, i)  = vz;             
+          if (is_ideal) w0_(m, IEN, k, j, i) = U; 
+        }
       } // end single minidisc build
     }); // end parfor
 
