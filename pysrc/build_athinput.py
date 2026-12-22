@@ -277,7 +277,7 @@ if __name__ == "__main__":
     IC_dict["r_disk0"] = None # auto set with scaling to periapsis (beta)
     IC_dict["r_disk1"] = None
     IC_dict["beta0"]   = 0    # TDE-like impact parameter = r_d / r_{H,p}
-    IC_dict["beta1"]   = 0.5
+    IC_dict["beta1"]   = 1.0
     IC_dict["r_amr0"]  = None # auto set as disc width
     IC_dict["r_amr1"]  = None # auto set as disc width
     IC_dict["t_amr0"]  = None
@@ -299,7 +299,7 @@ if __name__ == "__main__":
 
     # define path to input template and output
     template_file = os.path.join(os.path.dirname(__file__), "../inputs/ista/templates/tde_template.athinput")
-    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_wenoz_16_32.athinput")
+    output_file   = os.path.join(os.path.dirname(__file__), "../inputs/ista/tde_wenoz_16_24.athinput")
     build_athinput(IC_dict, output_file, template_file)
 
     # # construct fiducial suite
