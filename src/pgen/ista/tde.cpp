@@ -105,6 +105,8 @@ void ProblemGenerator::UserProblem(ParameterInput *pin, const bool restart) {
     }
   } // end nbody loop
 
+  std::cout << "host_index = " << host_index << std::endl; // TEMP
+
   // unpack data pre par_for dispatch
   auto &w0_                = pmbp->phydro->w0; 
   const Real inv_Mach      = 1.0 / Mach;
