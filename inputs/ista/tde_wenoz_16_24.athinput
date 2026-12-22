@@ -51,7 +51,7 @@ reconstruct     = wenoz          # spatial reconstruction method
 rsolver         = hlle          # Riemann-solver to be used
 gamma           = 1.4           # gamma = C_p/C_v (ideal only)
 iso_sound_speed = 1.0           # isothermal only
-nu_iso          = 1e-9        # must be non-zero to use alpha prescription
+nu_iso          = 0.0        # must be non-zero to use alpha prescription
 dfloor          = 1e-12
 pfloor          = 1e-12
 
@@ -86,7 +86,7 @@ z0      = -0.0
 vx0     = 0.25800511746750493
 vy0     = 0.05132040871152816
 vz0     = -0.0
-r_soft0 = 0.0004166666666666667
+r_soft0 = 0.004166666666666667
 r_amr0  = 0.01
 t_amr0  = 0.047916635721602714
 r_disk0 = 0.0
